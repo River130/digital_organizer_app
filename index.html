@@ -309,6 +309,13 @@
         badge: 'bg-violet-600 text-white',
         time: 'bg-violet-100 text-violet-800',
         slot: 'bg-violet-100/95 text-violet-900 border-l-4 border-violet-500'
+      },
+      '休暇': {
+        pill: 'bg-amber-100 text-amber-900 border border-amber-400 font-semibold',
+        card: 'bg-amber-50/95 border-amber-300 border-l-4 border-l-amber-500',
+        badge: 'bg-amber-600 text-white',
+        time: 'bg-amber-200/80 text-amber-900',
+        slot: 'bg-amber-100/95 text-amber-900 border-l-4 border-amber-500'
       }
     };
 
@@ -321,9 +328,16 @@
     };
 
     const formatEventTimeRange = (ev) => {
+      if (ev.allDay) return '終日';
       if (ev.time && ev.endTime) return `${ev.time}〜${ev.endTime}`;
       if (ev.time) return ev.time;
       return '--:--';
+    };
+
+    const formatShortMD = (iso) => {
+      if (!iso) return '';
+      const [, m, d] = iso.split('-').map(Number);
+      return `${m}/${d}`;
     };
 
     const toMinutes = (hhmm) => {
@@ -605,7 +619,8 @@
             <div class="space-y-0.5 overflow-hidden w-full mt-0.5">
               ${evs.slice(0, 2).map((e) => {
                 const st = getCategoryStyle(e.category);
-                return `<div class="text-[9px] leading-tight truncate px-1 rounded ${st.pill}">${e.time ? `${escapeHtml(e.time)} ` : ''}${escapeHtml(e.text)}</div>`;
+                const prefix = e.allDay ? '終日 ' : (e.time ? `${escapeHtml(e.time)} ` : '');
+                return `<div class="text-[9px] leading-tight truncate px-1 rounded ${st.pill}">${prefix}${escapeHtml(e.text)}</div>`;
               }).join('')}
               ${evs.length > 2 ? `<div class="text-[9px] text-stone-500">+${evs.length - 2}件</div>` : ''}
             </div>
@@ -641,7 +656,10 @@
       `;
 
       // Right page: Selected day's schedule & quick add
-      const dayEvents = (state.events[selectedDate] || []).slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const dayEvents = (state.events[selectedDate] || []).slice().sort((a, b) => {
+        if (Boolean(a.allDay) !== Boolean(b.allDay)) return a.allDay ? -1 : 1;
+        return (a.time || '').localeCompare(b.time || '');
+      });
       const dailyMemo = state.dailies[selectedDate]?.memo || '';
 
       right.innerHTML = `
@@ -657,22 +675,36 @@
 
         <!-- Add Event Form -->
         <form onsubmit="addEvent(event)" class="no-print mb-4 p-3 rounded-xl bg-white/75 border border-stone-300/80 shadow-sm space-y-2">
-          <div class="text-[11px] font-bold text-stone-700">＋ 予定を追加（開始〜終了時刻で色付き帯表示）</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-bold text-stone-700">＋ 予定を追加（複数日・終日・時間指定に対応）</div>
+            <label class="flex items-center gap-1 text-[11px] font-bold text-amber-800 cursor-pointer select-none">
+              <input id="ev-all-day" type="checkbox" onchange="toggleAllDayInputs(this.checked)" class="w-3.5 h-3.5 accent-amber-600 rounded" />
+              終日
+            </label>
+          </div>
           <div class="flex flex-wrap gap-2 items-center">
+            <div class="flex items-center gap-1 text-[11px] text-stone-600">
+              <span class="text-[10px] font-bold text-stone-500">終了日</span>
+              <input id="ev-end-date" type="date" value="${selectedDate}" min="${selectedDate}" aria-label="終了日" class="px-2 py-1 rounded-lg border border-stone-300 text-xs bg-white" />
+            </div>
+            <select id="ev-cat" class="px-2 py-1 rounded-lg border border-stone-300 text-xs bg-white">
+              <option value="会議">会議（赤系）</option>
+              <option value="仕事">仕事（青系）</option>
+              <option value="制作">制作（緑系）</option>
+              <option value="私用">私用（紫系）</option>
+              <option value="休暇">休暇・連休（黄系）</option>
+            </select>
+          </div>
+          <div id="ev-time-row" class="flex flex-wrap gap-2 items-center">
             <div class="flex items-center gap-1">
               <input id="ev-time" type="time" aria-label="開始時刻" class="px-2 py-1.5 rounded-lg border border-stone-300 text-xs bg-white w-[106px]" />
               <span class="text-xs text-stone-400">〜</span>
               <input id="ev-end-time" type="time" aria-label="終了時刻" class="px-2 py-1.5 rounded-lg border border-stone-300 text-xs bg-white w-[106px]" />
             </div>
-            <select id="ev-cat" class="px-2 py-1.5 rounded-lg border border-stone-300 text-xs bg-white">
-              <option value="会議">会議（赤系）</option>
-              <option value="仕事">仕事（青系）</option>
-              <option value="制作">制作（緑系）</option>
-              <option value="私用">私用（紫系）</option>
-            </select>
+            <span class="text-[10px] text-stone-400">※時刻を入れると1日表に色付き帯表示</span>
           </div>
           <div class="flex gap-2">
-            <input id="ev-text" type="text" placeholder="予定の内容を入力（例：定例会議）..." required class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs bg-white" />
+            <input id="ev-text" type="text" placeholder="予定の内容（例：冬期休暇、定例会議）..." required class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs bg-white" />
             <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold shrink-0">追加</button>
           </div>
         </form>
@@ -684,13 +716,14 @@
               ? `<div class="text-center py-8 text-xs text-stone-400 border border-dashed border-stone-300 rounded-xl bg-white/30">この日の予定はまだありません</div>`
               : dayEvents.map((ev) => {
                   const st = getCategoryStyle(ev.category);
+                  const rangeBadge = ev.rangeLabel ? `<span class="text-[10px] font-mono text-stone-500 ml-1">(${escapeHtml(ev.rangeLabel)})</span>` : '';
                   return `
                   <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border shadow-sm ${st.card}">
                     <div class="flex items-start gap-2.5 min-w-0">
                       <span class="text-xs font-mono font-bold px-2 py-0.5 rounded shrink-0 ${st.time}">${escapeHtml(formatEventTimeRange(ev))}</span>
                       <div class="min-w-0">
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded mr-1 ${st.badge}">${escapeHtml(ev.category || 'メモ')}</span>
-                        <span class="text-xs font-semibold text-stone-800 break-words">${escapeHtml(ev.text)}</span>
+                        <span class="text-xs font-semibold text-stone-800 break-words">${escapeHtml(ev.text)}</span>${rangeBadge}
                       </div>
                     </div>
                     <button onclick="deleteEvent('${selectedDate}', '${ev.id}')" class="no-print text-stone-400 hover:text-rose-600 text-xs px-1.5 py-0.5 rounded" title="削除">✕</button>
@@ -700,22 +733,15 @@
           }
         </div>
 
-        <!-- Quick Daily Note Preview -->
-        <div class="mt-4 pt-3 border-t border-stone-300/70">
+        <!-- Quick Daily Memo -->
+        <div class="mt-3 pt-3 border-t border-stone-300/70">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-[11px] font-bold text-stone-600">この日のひとことメモ</span>
+            <span class="text-[11px] font-bold text-stone-700">この日のひとことメモ</span>
             <span class="text-[10px] text-stone-400">自動保存</span>
           </div>
-          <textarea onchange="updateQuickMemo('${selectedDate}', this.value)" rows="3" placeholder="気づきや引き継ぎ事項をサッと記入..." class="w-full p-2.5 rounded-xl border border-stone-300/80 bg-white/75 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500/40">${escapeHtml(dailyMemo)}</textarea>
+          <textarea oninput="updateQuickMemo('${selectedDate}', this.value)" rows="3" placeholder="気づきや申し送りなど..." class="w-full p-2.5 rounded-xl border border-stone-300/80 bg-white/75 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500/40">${escapeHtml(dailyMemo)}</textarea>
         </div>
       `;
-    }
-
-    function changeMonth(delta) {
-      viewMonth += delta;
-      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-      render();
     }
 
     function selectDate(iso) {
@@ -726,28 +752,92 @@
       render();
     }
 
-    function addEvent(e) {
-      e.preventDefault();
-      const time = document.getElementById('ev-time').value;
-      const endTime = document.getElementById('ev-end-time').value;
-      const category = document.getElementById('ev-cat').value;
-      const text = document.getElementById('ev-text').value.trim();
-      if (!text) return;
-      if (!state.events[selectedDate]) state.events[selectedDate] = [];
-      state.events[selectedDate].push({
-        id: 'ev-' + Date.now(),
-        time,
-        endTime,
-        category,
-        text
-      });
-      saveState(false);
+    function changeMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear--;
+      } else if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear++;
+      }
       render();
     }
 
+    function toggleAllDayInputs(isAllDay) {
+      const row = document.getElementById('ev-time-row');
+      if (!row) return;
+      row.classList.toggle('opacity-40', isAllDay);
+      row.classList.toggle('pointer-events-none', isAllDay);
+    }
+
+    function addEvent(e) {
+      e.preventDefault();
+      const allDay = document.getElementById('ev-all-day')?.checked || false;
+      const endDateInput = document.getElementById('ev-end-date')?.value || selectedDate;
+      const time = allDay ? '' : (document.getElementById('ev-time').value || '');
+      const endTime = allDay ? '' : (document.getElementById('ev-end-time').value || '');
+      const category = document.getElementById('ev-cat').value;
+      const text = document.getElementById('ev-text').value.trim();
+      if (!text) return;
+
+      const startISO = selectedDate;
+      const finalEndISO = endDateInput >= startISO ? endDateInput : startISO;
+      const dates = [];
+      let cursor = startISO;
+      let safety = 0;
+      while (cursor <= finalEndISO && safety < 366) {
+        dates.push(cursor);
+        cursor = addDaysISO(cursor, 1);
+        safety++;
+      }
+
+      const isMultiDay = dates.length > 1;
+      const groupId = isMultiDay ? 'grp-' + Date.now() : null;
+      const rangeLabel = isMultiDay ? `${formatShortMD(startISO)}〜${formatShortMD(finalEndISO)}` : '';
+
+      dates.forEach((iso, idx) => {
+        if (!state.events[iso]) state.events[iso] = [];
+        state.events[iso].push({
+          id: `ev-${Date.now()}-${idx}`,
+          time,
+          endTime,
+          allDay,
+          category,
+          text,
+          ...(groupId ? { groupId, rangeLabel } : {})
+        });
+      });
+
+      saveState(false);
+      render();
+      if (isMultiDay) {
+        showToast(`${rangeLabel}（${dates.length}日間）をまとめて登録しました`, 'success');
+      }
+    }
+
     function deleteEvent(dateISO, id) {
-      if (!state.events[dateISO]) return;
-      state.events[dateISO] = state.events[dateISO].filter((ev) => ev.id !== id);
+      const list = state.events[dateISO] || [];
+      const target = list.find((ev) => ev.id === id);
+      if (!target) return;
+
+      if (target.groupId) {
+        openConfirm(
+          '連休・複数日予定の削除',
+          `「${target.text}（${target.rangeLabel}）」を全日程からまとめて削除しますか？`,
+          () => {
+            Object.keys(state.events).forEach((iso) => {
+              state.events[iso] = (state.events[iso] || []).filter((ev) => ev.groupId !== target.groupId);
+            });
+            saveState(true);
+            render();
+            showToast('複数日予定をまとめて削除しました');
+          }
+        );
+        return;
+      }
+
+      state.events[dateISO] = list.filter((ev) => ev.id !== id);
       saveState(true);
       render();
     }
@@ -782,7 +872,10 @@
         <div class="flex-1 flex flex-col divide-y divide-stone-300/70">
           ${weekDates.map((iso, idx) => {
             const [, m, d] = iso.split('-').map(Number);
-            const evs = (state.events[iso] || []).slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+            const evs = (state.events[iso] || []).slice().sort((a, b) => {
+              if (Boolean(a.allDay) !== Boolean(b.allDay)) return a.allDay ? -1 : 1;
+              return (a.time || '').localeCompare(b.time || '');
+            });
             const isToday = iso === TODAY_ISO;
             const isSelected = iso === selectedDate;
             const dayColor = idx === 6 ? 'text-rose-600' : idx === 5 ? 'text-sky-700' : 'text-stone-700';
@@ -801,7 +894,7 @@
                       ? `<span class="text-[11px] text-stone-400">—</span>`
                       : evs.map((ev) => {
                           const st = getCategoryStyle(ev.category);
-                          return `<div class="text-[11px] px-1.5 py-0.5 rounded truncate ${st.pill}"><span class="font-mono font-bold mr-1">${escapeHtml(formatEventTimeRange(ev))}</span>${escapeHtml(ev.text)}</div>`;
+                          return `<div class="text-[11px] px-1.5 py-0.5 rounded truncate ${st.pill}"><span class="font-mono font-bold mr-1">${escapeHtml(formatEventTimeRange(ev))}</span>${escapeHtml(ev.text)}${ev.rangeLabel ? ` <span class="opacity-75 text-[10px]">(${escapeHtml(ev.rangeLabel)})</span>` : ''}</div>`;
                         }).join('')
                   }
                 </div>
@@ -814,40 +907,42 @@
       right.innerHTML = `
         <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
           <div>
-            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">WEEKLY NOTES &amp; TASKS</span>
-            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">今週のフリーメモ・未完了タスク</h2>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">WEEKLY NOTE &amp; TASKS</span>
+            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">週のメモ・未完了タスク</h2>
           </div>
-          <button onclick="switchTab('tasks')" class="no-print px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-semibold">タスク管理へ</button>
         </div>
-
-        <div class="mb-4">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-[11px] font-bold text-stone-700">今週の目標・振り返りメモ</span>
-            <span class="text-[10px] text-stone-400">自動保存</span>
+        <div class="flex-1 flex flex-col gap-4 min-h-0">
+          <div class="flex-1 flex flex-col min-h-0">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold text-stone-700">今週のテーマ・フリーメモ</span>
+              <span class="text-[10px] text-stone-400">自動保存</span>
+            </div>
+            <textarea oninput="updateWeekNote('${mondayISO}', this.value)" placeholder="今週の目標や振り返り、連絡事項など..." class="flex-1 min-h-[180px] w-full p-3 rounded-xl border border-stone-300/80 bg-white/75 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/40">${escapeHtml(weekNote)}</textarea>
           </div>
-          <textarea oninput="updateWeeklyNote('${mondayISO}', this.value)" rows="8" placeholder="今週の重点テーマ、気づき、来週への引き継ぎなどを自由に記入..." class="w-full p-3 rounded-xl border border-stone-300/80 bg-white/75 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/40">${escapeHtml(weekNote)}</textarea>
-        </div>
-
-        <div class="flex-1 flex flex-col min-h-0">
-          <div class="text-[11px] font-bold text-stone-700 mb-2">未完了タスク（${pendingTasks.length}件）</div>
-          <div class="flex-1 overflow-y-auto space-y-1.5 pr-1">
-            ${
-              pendingTasks.length === 0
-                ? `<div class="text-center py-6 text-xs text-stone-400 border border-dashed border-stone-300 rounded-xl bg-white/30">未完了のタスクはありません</div>`
-                : pendingTasks.map((t) => `
-                    <label class="flex items-center gap-2.5 p-2 rounded-lg bg-white/80 border border-stone-300/70 cursor-pointer hover:bg-white">
-                      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')" class="w-4 h-4 accent-emerald-700 rounded" />
-                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-semibold shrink-0">${escapeHtml(t.category || '一般')}</span>
-                      <span class="text-xs text-stone-800 truncate">${escapeHtml(t.text)}</span>
-                    </label>
-                  `).join('')
-            }
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-stone-700">未完了タスク（${pendingTasks.length}件）</span>
+              <button onclick="switchTab('tasks')" class="no-print text-[10px] text-emerald-700 hover:underline font-semibold">タスクタブへ ›</button>
+            </div>
+            <div class="space-y-1.5 max-h-[180px] overflow-y-auto pr-1">
+              ${
+                pendingTasks.length === 0
+                  ? `<div class="text-center py-4 text-xs text-stone-400 border border-dashed border-stone-300 rounded-xl bg-white/30">未完了タスクはありません</div>`
+                  : pendingTasks.map((t) => `
+                      <label class="flex items-center gap-2 p-2 rounded-lg bg-white/75 border border-stone-300/70 cursor-pointer">
+                        <input type="checkbox" onchange="toggleTask('${t.id}')" class="w-3.5 h-3.5 accent-emerald-700 rounded shrink-0" />
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-semibold shrink-0">${escapeHtml(t.category || '一般')}</span>
+                        <span class="text-xs text-stone-800 truncate">${escapeHtml(t.text)}</span>
+                      </label>
+                    `).join('')
+              }
+            </div>
           </div>
         </div>
       `;
     }
 
-    function updateWeeklyNote(mondayISO, val) {
+    function updateWeekNote(mondayISO, val) {
       state.weeklyNotes[mondayISO] = val;
       saveState(true);
     }
@@ -861,116 +956,14 @@
     }
 
     // =========================================================================
-    // 5. FREE MEMO REFILL
-    // =========================================================================
-    function renderMemos(left, right) {
-      if (!activeMemoId && state.memos.length > 0) activeMemoId = state.memos[0].id;
-      const activeMemo = state.memos.find((m) => m.id === activeMemoId);
-
-      left.innerHTML = `
-        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
-          <div>
-            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">FREE NOTES</span>
-            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">メモ一覧（${state.memos.length}枚）</h2>
-          </div>
-          <button onclick="createMemo()" class="no-print px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold shadow-sm">＋ 新規メモ</button>
-        </div>
-
-        <div class="flex-1 overflow-y-auto space-y-2 pr-1">
-          ${state.memos.length === 0 ? `<div class="text-center py-8 text-xs text-stone-400">メモがありません。「＋ 新規メモ」から作成できます。</div>` : ''}
-          ${state.memos.map((m) => `
-            <button onclick="selectMemo('${m.id}')" class="w-full text-left p-3 rounded-xl border transition ${
-              m.id === activeMemoId
-                ? 'bg-rose-50 border-rose-500 shadow-sm'
-                : 'bg-white/75 border-stone-300/70 hover:bg-white'
-            }">
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="text-xs font-bold text-stone-800 truncate">${escapeHtml(m.title || '無題のメモ')}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 shrink-0">${escapeHtml(m.tag || 'メモ')}</span>
-              </div>
-              <div class="text-[11px] text-stone-500 line-clamp-2">${escapeHtml(m.body || '')}</div>
-              <div class="text-[10px] text-stone-400 mt-1">更新: ${escapeHtml(m.updatedAt || TODAY_ISO)}</div>
-            </button>
-          `).join('')}
-        </div>
-      `;
-
-      right.innerHTML = activeMemo
-        ? `
-          <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50 gap-2">
-            <input type="text" value="${escapeHtml(activeMemo.title)}" oninput="updateMemoField('${activeMemo.id}', 'title', this.value)" placeholder="メモのタイトル" class="flex-1 font-serif-jp font-bold text-base sm:text-lg bg-transparent text-stone-800 focus:outline-none border-b border-transparent focus:border-rose-500" />
-            <input type="text" value="${escapeHtml(activeMemo.tag)}" oninput="updateMemoField('${activeMemo.id}', 'tag', this.value)" placeholder="タグ" class="w-20 px-2 py-1 rounded-lg border border-stone-300 bg-white text-[11px]" />
-            <button onclick="deleteMemo('${activeMemo.id}')" class="no-print text-xs px-2 py-1 rounded-lg bg-stone-200 hover:bg-rose-600 hover:text-white text-stone-600 transition">削除</button>
-          </div>
-          <textarea oninput="updateMemoField('${activeMemo.id}', 'body', this.value)" placeholder="自由にノートを書いてください..." class="flex-1 min-h-[380px] w-full p-3 rounded-xl border border-stone-300/70 bg-white/60 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500/30">${escapeHtml(activeMemo.body)}</textarea>
-          <div class="mt-2 flex items-center justify-between text-[10px] text-stone-500">
-            <span>自動保存済み</span>
-            <button onclick="copyMemoText('${activeMemo.id}')" class="no-print px-2.5 py-1 rounded bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 font-semibold">📋 本文コピー</button>
-          </div>
-        `
-        : `<div class="flex-1 flex items-center justify-center text-xs text-stone-400">左のリストからメモを選択するか、新規作成してください。</div>`;
-    }
-
-    function selectMemo(id) {
-      activeMemoId = id;
-      render();
-    }
-
-    function createMemo() {
-      const id = 'm-' + Date.now();
-      state.memos.unshift({ id, title: '新しいメモ', tag: 'アイデア', updatedAt: TODAY_ISO, body: '' });
-      activeMemoId = id;
-      saveState(false);
-      render();
-    }
-
-    function updateMemoField(id, field, val) {
-      const m = state.memos.find((item) => item.id === id);
-      if (!m) return;
-      m[field] = val;
-      m.updatedAt = TODAY_ISO;
-      saveState(true);
-    }
-
-    function deleteMemo(id) {
-      openConfirm('メモの削除', 'このメモページを削除しますか？', () => {
-        state.memos = state.memos.filter((item) => item.id !== id);
-        activeMemoId = state.memos[0]?.id || null;
-        saveState(true);
-        render();
-        showToast('メモを削除しました');
-      });
-    }
-
-    function copyMemoText(id) {
-      const m = state.memos.find((item) => item.id === id);
-      if (!m) return;
-      const text = `${m.title}\n\n${m.body}`;
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        const ok = document.execCommand('copy');
-        if (ok) {
-          showToast('メモの本文をコピーしました', 'success');
-        } else {
-          showToast('コピーに失敗しました', 'error');
-        }
-      } catch (e) {
-        showToast('コピーに失敗しました', 'error');
-      } finally {
-        document.body.removeChild(ta);
-      }
-    }
-
-    // =========================================================================
     // 3. DAILY REFILL
     // =========================================================================
     function renderDaily(left, right) {
       const daily = ensureDaily(selectedDate);
       const hours = Array.from({ length: 17 }, (_, i) => String(i + 6).padStart(2, '0'));
       const dayEvents = (state.events[selectedDate] || []).slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const allDayEvents = dayEvents.filter((ev) => ev.allDay);
+      const timedEvents = dayEvents.filter((ev) => !ev.allDay);
       const weathers = ['☀️', '⛅', '☁️', '🌧️', '❄️'];
       const moods = ['😄', '😊', '😐', '😓', '🔥'];
 
@@ -978,7 +971,7 @@
       const getSlotEvents = (hStr) => {
         const slotStart = Number(hStr) * 60;
         const slotEnd = slotStart + 60;
-        return dayEvents.filter((ev) => {
+        return timedEvents.filter((ev) => {
           const evStart = toMinutes(ev.time);
           if (evStart === null) return false;
           const evEnd = toMinutes(ev.endTime);
@@ -1000,6 +993,22 @@
             <button onclick="shiftDaily(1)" class="w-8 h-8 rounded-lg border border-stone-300 bg-white/80 hover:bg-white text-stone-700 font-bold text-sm">›</button>
           </div>
         </div>
+        ${
+          allDayEvents.length > 0
+            ? `<div class="mb-2.5 space-y-1">
+                ${allDayEvents.map((ev) => {
+                  const st = getCategoryStyle(ev.category);
+                  return `<div class="px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center justify-between gap-2 shadow-sm ${st.slot}">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${st.badge}">終日</span>
+                      <span class="truncate">${escapeHtml(ev.text)}</span>
+                    </div>
+                    ${ev.rangeLabel ? `<span class="text-[10px] font-mono opacity-80 shrink-0">${escapeHtml(ev.rangeLabel)}</span>` : ''}
+                  </div>`;
+                }).join('')}
+              </div>`
+            : ''
+        }
         <div class="flex-1 overflow-y-auto space-y-1 pr-1">
           ${hours.map((h) => {
             const slotEvs = getSlotEvents(h);
@@ -1254,6 +1263,112 @@
         saveState(true);
         render();
       });
+    }
+
+    // =========================================================================
+    // 5. FREE MEMOS REFILL
+    // =========================================================================
+    function renderMemos(left, right) {
+      if (!activeMemoId && state.memos.length > 0) activeMemoId = state.memos[0].id;
+      const activeMemo = state.memos.find((m) => m.id === activeMemoId) || null;
+
+      left.innerHTML = `
+        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">FREE NOTE</span>
+            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">メモ一覧（${state.memos.length}枚）</h2>
+          </div>
+          <button onclick="addMemo()" class="no-print px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold">＋ 新規メモ</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto space-y-2 pr-1">
+          ${
+            state.memos.length === 0
+              ? `<div class="text-center py-8 text-xs text-stone-400">メモはありません。「＋ 新規メモ」から作成してください。</div>`
+              : state.memos.map((m) => `
+                  <button onclick="selectMemo('${m.id}')" class="w-full text-left p-3 rounded-xl border transition ${
+                    m.id === activeMemoId
+                      ? 'bg-rose-50/90 border-rose-400 ring-1 ring-rose-300'
+                      : 'bg-white/75 border-stone-300/70 hover:bg-white'
+                  }">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-xs font-bold text-stone-800 truncate">${escapeHtml(m.title || '無題のメモ')}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold shrink-0">${escapeHtml(m.tag || 'メモ')}</span>
+                    </div>
+                    <div class="text-[11px] text-stone-500 truncate">${escapeHtml(m.body || '')}</div>
+                    <div class="text-[9px] text-stone-400 mt-1">更新: ${escapeHtml(m.updatedAt || '')}</div>
+                  </button>
+                `).join('')
+          }
+        </div>
+      `;
+
+      right.innerHTML = activeMemo
+        ? `
+          <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">MEMO EDITOR</span>
+            <div class="flex items-center gap-1.5 no-print">
+              <button onclick="copyMemoText('${activeMemo.id}')" class="px-2.5 py-1 rounded-lg bg-stone-700 hover:bg-stone-800 text-white text-[11px] font-semibold">📋 コピー</button>
+              <button onclick="deleteMemo('${activeMemo.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold">削除</button>
+            </div>
+          </div>
+          <div class="space-y-2.5 flex-1 flex flex-col min-h-0">
+            <div class="flex gap-2">
+              <input type="text" value="${escapeHtml(activeMemo.title || '')}" oninput="updateMemoField('${activeMemo.id}', 'title', this.value)" placeholder="タイトル..." class="flex-1 px-3 py-1.5 rounded-lg border border-stone-300 bg-white/85 text-sm font-bold" />
+              <input type="text" value="${escapeHtml(activeMemo.tag || '')}" oninput="updateMemoField('${activeMemo.id}', 'tag', this.value)" placeholder="タグ" class="w-24 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white/85 text-xs" />
+            </div>
+            <textarea oninput="updateMemoField('${activeMemo.id}', 'body', this.value)" placeholder="自由に記入してください..." class="flex-1 min-h-[260px] w-full p-3 rounded-xl border border-stone-300/80 bg-white/75 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-400/40">${escapeHtml(activeMemo.body || '')}</textarea>
+          </div>
+        `
+        : `<div class="flex-1 flex items-center justify-center text-xs text-stone-400">左の一覧からメモを選ぶか、「＋ 新規メモ」を作成してください。</div>`;
+    }
+
+    function selectMemo(id) {
+      activeMemoId = id;
+      render();
+    }
+
+    function addMemo() {
+      const id = 'm-' + Date.now();
+      state.memos.unshift({ id, title: '新しいメモ', tag: 'メモ', updatedAt: TODAY_ISO, body: '' });
+      activeMemoId = id;
+      saveState(false);
+      render();
+    }
+
+    function updateMemoField(id, field, val) {
+      const m = state.memos.find((item) => item.id === id);
+      if (!m) return;
+      m[field] = val;
+      m.updatedAt = formatDateISO(new Date());
+      saveState(true);
+    }
+
+    function deleteMemo(id) {
+      openConfirm('メモの削除', 'このメモを削除しますか？', () => {
+        state.memos = state.memos.filter((item) => item.id !== id);
+        activeMemoId = state.memos[0]?.id || null;
+        saveState(true);
+        render();
+        showToast('メモを削除しました');
+      });
+    }
+
+    function copyMemoText(id) {
+      const m = state.memos.find((item) => item.id === id);
+      if (!m) return;
+      const ta = document.createElement('textarea');
+      ta.value = m.body || '';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('メモ本文をコピーしました', 'success');
+      } catch (e) {
+        showToast('コピーに失敗しました', 'error');
+      } finally {
+        ta.remove();
+      }
     }
 
     // =========================================================================
