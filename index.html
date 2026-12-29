@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>River130 システム手帳（Digital Organizer）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Inter & Noto Sans JP & Shippori Mincho) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cover-bg: #2c241e;
+      --cover-accent: #8c6a4a;
+      --paper-bg: #fdfaf3;
+      --paper-line: #e5dccb;
+      --ink-color: #2b2623;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background: radial-gradient(circle at top, #e8e2d9 0%, #d4cbc0 100%);
+      color: var(--ink-color);
+      min-height: 100vh;
+    }
+
+    .font-serif-jp {
+      font-family: 'Shippori Mincho', 'Noto Sans JP', serif;
+    }
+
+    /* Leather cover themes */
+    .theme-brown {
+      --cover-bg: #4a3222;
+      --cover-accent: #9c6b43;
+    }
+    .theme-black {
+      --cover-bg: #1e2022;
+      --cover-accent: #565b61;
+    }
+    .theme-navy {
+      --cover-bg: #1d2d44;
+      --cover-accent: #4e6b8f;
+    }
+    .theme-bordeaux {
+      --cover-bg: #4a1c24;
+      --cover-accent: #8f3f4c;
+    }
+
+    /* Subtle leather texture */
+    .leather-cover {
+      background-color: var(--cover-bg);
+      background-image:
+        radial-gradient(rgba(255,255,255,0.04) 1px, transparent 0),
+        radial-gradient(rgba(0,0,0,0.08) 1px, transparent 0);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+      box-shadow:
+        0 20px 45px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+    }
+
+    .stitch-border {
+      border: 1.5px dashed rgba(255, 240, 220, 0.28);
+    }
+
+    /* Paper styles */
+    .paper-sheet {
+      background-color: var(--paper-bg);
+      box-shadow: inset 0 0 24px rgba(139, 115, 85, 0.08), 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    .paper-grid {
+      background-image:
+        linear-gradient(to right, rgba(160, 145, 125, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(160, 145, 125, 0.16) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .paper-dot {
+      background-image: radial-gradient(rgba(130, 115, 95, 0.28) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+    }
+    .paper-lined {
+      background-image: linear-gradient(to bottom, transparent 27px, rgba(160, 145, 125, 0.28) 28px);
+      background-size: 100% 28px;
+    }
+    .paper-plain {
+      background-image: none;
+    }
+
+    /* Binder ring styling */
+    .binder-spine {
+      background: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.03) 35%, rgba(0,0,0,0.22) 50%, rgba(0,0,0,0.03) 65%, rgba(0,0,0,0.18) 100%);
+    }
+    .metal-ring {
+      width: 34px;
+      height: 11px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #f3f4f6 0%, #9ca3af 48%, #4b5563 100%);
+      box-shadow: 0 3px 5px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.8);
+      position: relative;
+    }
+    .metal-ring::before,
+    .metal-ring::after {
+      content: '';
+      position: absolute;
+      top: 1px;
+      width: 8px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #2b2623;
+      opacity: 0.45;
+    }
+    .metal-ring::before { left: -4px; }
+    .metal-ring::after { right: -4px; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(120, 105, 90, 0.35);
+      border-radius: 9999px;
+    }
+
+    /* Toast animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-anim {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+
+    @media print {
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      .leather-cover {
+        background: #ffffff !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .stitch-border { border: none !important; padding: 0 !important; }
+      .paper-sheet { box-shadow: none !important; border: 1px solid #d1d5db; }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6 flex flex-col items-center justify-start">
+
+  <!-- Top Utility Bar -->
+  <header class="no-print w-full max-w-6xl mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-stone-800 text-amber-100 flex items-center justify-center shadow-md font-serif-jp font-bold text-lg">
+        手
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold text-stone-800 leading-tight tracking-tight">River130 システム手帳</h1>
+        <p class="text-[11px] text-stone-600">既存カレンダーとは独立保存｜ブラウザ自動保存（登録不要）</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="goToday()" class="px-3 py-1.5 rounded-lg bg-white/90 hover:bg-white text-stone-700 text-xs font-semibold shadow-sm border border-stone-300 transition active:scale-95">
+        今日へ戻る
+      </button>
+      <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-50 text-xs font-semibold shadow-sm transition active:scale-95">
+        🖨️ 印刷 / PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Binder Wrapper -->
+  <div id="binder-root" class="theme-brown w-full max-w-6xl relative flex flex-col lg:flex-row items-stretch">
+
+    <!-- Mobile / Tablet Index Tabs (Top) -->
+    <nav class="no-print flex lg:hidden overflow-x-auto gap-1.5 mb-2 pb-1 px-0.5">
+      <button data-tab="monthly" onclick="switchTab('monthly')" class="index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-amber-600 text-white">📅 月間</button>
+      <button data-tab="weekly" onclick="switchTab('weekly')" class="index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-white/80 text-stone-700">📆 週間</button>
+      <button data-tab="daily" onclick="switchTab('daily')" class="index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-white/80 text-stone-700">📝 デイリー</button>
+      <button data-tab="tasks" onclick="switchTab('tasks')" class="index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-white/80 text-stone-700">☑️ タスク・習慣</button>
+      <button data-tab="memos" onclick="switchTab('memos')" class="index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-white/80 text-stone-700">🗒️ メモ</button>
+      <button data-tab="settings" onclick="switchTab('settings')" class="index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-white/80 text-stone-700">⚙️ 設定</button>
+    </nav>
+
+    <!-- Leather Cover -->
+    <div class="leather-cover rounded-2xl p-2.5 sm:p-4 flex-1 min-w-0">
+      <div class="stitch-border rounded-xl p-1.5 sm:p-2.5 relative">
+
+        <!-- Open Spread Container -->
+        <div id="spread-container" class="relative flex flex-col lg:flex-row rounded-lg overflow-hidden bg-stone-900/15">
+
+          <!-- Left Page -->
+          <section id="left-page" class="paper-sheet paper-grid flex-1 min-w-0 p-3.5 sm:p-5 min-h-[420px] lg:min-h-[600px] flex flex-col rounded-t-lg lg:rounded-t-none lg:rounded-l-lg">
+            <!-- Rendered dynamically -->
+          </section>
+
+          <!-- Center 6-Ring Binder Spine (Desktop) -->
+          <div class="hidden lg:flex binder-spine w-10 shrink-0 flex-col items-center justify-evenly py-10 relative z-10 select-none">
+            <div class="metal-ring"></div>
+            <div class="metal-ring"></div>
+            <div class="metal-ring"></div>
+            <div class="h-10"></div>
+            <div class="metal-ring"></div>
+            <div class="metal-ring"></div>
+            <div class="metal-ring"></div>
+          </div>
+
+          <!-- Horizontal Divider (Mobile) -->
+          <div class="lg:hidden h-3 bg-stone-800/15 flex items-center justify-center gap-4">
+            <span class="w-8 h-1 rounded-full bg-stone-500/40"></span>
+            <span class="w-8 h-1 rounded-full bg-stone-500/40"></span>
+            <span class="w-8 h-1 rounded-full bg-stone-500/40"></span>
+          </div>
+
+          <!-- Right Page -->
+          <section id="right-page" class="paper-sheet paper-grid flex-1 min-w-0 p-3.5 sm:p-5 min-h-[420px] lg:min-h-[600px] flex flex-col rounded-b-lg lg:rounded-b-none lg:rounded-r-lg">
+            <!-- Rendered dynamically -->
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop Side Index Tabs (Right Edge) -->
+    <nav class="no-print hidden lg:flex flex-col gap-2 py-8 -ml-1 z-20 shrink-0">
+      <button data-tab="monthly" onclick="switchTab('monthly')" class="index-tab-desk px-3 py-3 rounded-r-xl text-xs font-bold shadow-md transition-all border border-l-0 border-stone-300/60 bg-amber-600 text-white translate-x-1 text-left">
+        📅<br />月間
+      </button>
+      <button data-tab="weekly" onclick="switchTab('weekly')" class="index-tab-desk px-3 py-3 rounded-r-xl text-xs font-bold shadow-md transition-all border border-l-0 border-stone-300/60 bg-emerald-700/90 text-white hover:translate-x-1 text-left">
+        📆<br />週間
+      </button>
+      <button data-tab="daily" onclick="switchTab('daily')" class="index-tab-desk px-3 py-3 rounded-r-xl text-xs font-bold shadow-md transition-all border border-l-0 border-stone-300/60 bg-sky-700/90 text-white hover:translate-x-1 text-left">
+        📝<br />1日
+      </button>
+      <button data-tab="tasks" onclick="switchTab('tasks')" class="index-tab-desk px-3 py-3 rounded-r-xl text-xs font-bold shadow-md transition-all border border-l-0 border-stone-300/60 bg-indigo-700/90 text-white hover:translate-x-1 text-left">
+        ☑️<br />習慣
+      </button>
+      <button data-tab="memos" onclick="switchTab('memos')" class="index-tab-desk px-3 py-3 rounded-r-xl text-xs font-bold shadow-md transition-all border border-l-0 border-stone-300/60 bg-rose-700/90 text-white hover:translate-x-1 text-left">
+        🗒️<br />メモ
+      </button>
+      <button data-tab="settings" onclick="switchTab('settings')" class="index-tab-desk px-3 py-3 rounded-r-xl text-xs font-bold shadow-md transition-all border border-l-0 border-stone-300/60 bg-stone-700/90 text-white hover:translate-x-1 text-left">
+        ⚙️<br />設定
+      </button>
+    </nav>
+  </div>
+
+  <!-- Confirmation Modal (Replaces native confirm) -->
+  <div id="confirm-modal" class="no-print fixed inset-0 bg-black/50 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200">
+      <h3 id="confirm-title" class="text-sm font-bold text-stone-800 mb-2">確認</h3>
+      <p id="confirm-message" class="text-xs text-stone-600 mb-5 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold">キャンセル</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // Storage & State (Isolated key so existing calendar apps are untouched)
+    // =========================================================================
+    const STORAGE_KEY = 'river130_organizer_v1';
+
+    const todayObj = new Date();
+    const formatDateISO = (d) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    const TODAY_ISO = formatDateISO(todayObj);
+    const WEEKDAYS_JP = ['日', '月', '火', '水', '木', '金', '土'];
+
+    // Category color palette for visual clarity across Monthly / Weekly / Daily
+    const CATEGORY_STYLES = {
+      '会議': {
+        pill: 'bg-rose-100 text-rose-800 border border-rose-300',
+        card: 'bg-rose-50/90 border-rose-200 border-l-4 border-l-rose-500',
+        badge: 'bg-rose-600 text-white',
+        time: 'bg-rose-100 text-rose-800',
+        slot: 'bg-rose-100/95 text-rose-900 border-l-4 border-rose-500'
+      },
+      '仕事': {
+        pill: 'bg-sky-100 text-sky-800 border border-sky-300',
+        card: 'bg-sky-50/90 border-sky-200 border-l-4 border-l-sky-500',
+        badge: 'bg-sky-600 text-white',
+        time: 'bg-sky-100 text-sky-800',
+        slot: 'bg-sky-100/95 text-sky-900 border-l-4 border-sky-500'
+      },
+      '制作': {
+        pill: 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+        card: 'bg-emerald-50/90 border-emerald-200 border-l-4 border-l-emerald-500',
+        badge: 'bg-emerald-600 text-white',
+        time: 'bg-emerald-100 text-emerald-800',
+        slot: 'bg-emerald-100/95 text-emerald-900 border-l-4 border-emerald-500'
+      },
+      '私用': {
+        pill: 'bg-violet-100 text-violet-800 border border-violet-300',
+        card: 'bg-violet-50/90 border-violet-200 border-l-4 border-l-violet-500',
+        badge: 'bg-violet-600 text-white',
+        time: 'bg-violet-100 text-violet-800',
+        slot: 'bg-violet-100/95 text-violet-900 border-l-4 border-violet-500'
+      }
+    };
+
+    const getCategoryStyle = (cat) => CATEGORY_STYLES[cat] || {
+      pill: 'bg-stone-100 text-stone-700 border border-stone-300',
+      card: 'bg-white/80 border-stone-300/70 border-l-4 border-l-amber-500',
+      badge: 'bg-stone-600 text-white',
+      time: 'bg-amber-100 text-amber-800',
+      slot: 'bg-amber-100/95 text-amber-900 border-l-4 border-amber-500'
+    };
+
+    const formatEventTimeRange = (ev) => {
+      if (ev.time && ev.endTime) return `${ev.time}〜${ev.endTime}`;
+      if (ev.time) return ev.time;
+      return '--:--';
+    };
+
+    const toMinutes = (hhmm) => {
+      if (!hhmm || !hhmm.includes(':')) return null;
+      const [h, m] = hhmm.split(':').map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    };
+
+    const DEFAULT_STATE = {
+      settings: {
+        ownerName: 'River130 経営本部',
+        coverTheme: 'theme-brown', // theme-brown | theme-black | theme-navy | theme-bordeaux
+        paperStyle: 'paper-grid'   // paper-grid | paper-dot | paper-lined | paper-plain
+      },
+      // Key: YYYY-MM-DD -> Array of { id, time, endTime, text, category }
+      events: {
+        [TODAY_ISO]: [
+          { id: 'ev-sample-1', time: '09:00', endTime: '11:00', text: '経営定例会議', category: '会議' },
+          { id: 'ev-sample-2', time: '14:00', endTime: '15:30', text: 'コンテンツ企画メモ見直し', category: '制作' }
+        ]
+      },
+      // Key: YYYY-MM-DD -> { focus1, focus2, focus3, memo, mood, weather, timeline: { '06'...'22': string } }
+      dailies: {},
+      // Key: YYYY-MM-DD (Monday of week) -> string
+      weeklyNotes: {},
+      // Tasks
+      tasks: [
+        { id: 't-1', text: '今週の最重要タスクを3つ書き出す', done: false, category: '仕事' },
+        { id: 't-2', text: '領収書・レシートをスキャンして整理', done: false, category: '経理' },
+        { id: 't-3', text: 'アイデアメモを見返す', done: true, category: '制作' }
+      ],
+      // Habits
+      habits: [
+        { id: 'h-1', name: '朝の白湯・ストレッチ', checks: {} },
+        { id: 'h-2', name: '1日の振り返り記入', checks: {} },
+        { id: 'h-3', name: '30分のインプット / 制作', checks: {} }
+      ],
+      // Free memos
+      memos: [
+        {
+          id: 'm-1',
+          title: 'システム手帳の使い方メモ',
+          tag: 'ガイド',
+          updatedAt: TODAY_ISO,
+          body: '・左ページと右ページを見開きで使えます。\n・右端（スマホは上部）のインデックスタブからリフィルを切り替えられます。\n・設定タブから本革カバーの色や方眼/ドット用紙を変更できます。\n・データはブラウザに自動保存されます。定期的なJSONバックアップがおすすめです。'
+        }
+      ]
+    };
+
+    let state = loadState();
+    let currentTab = 'monthly';
+    let selectedDate = TODAY_ISO;
+    let viewYear = todayObj.getFullYear();
+    let viewMonth = todayObj.getMonth(); // 0-indexed
+    let activeMemoId = state.memos[0]?.id || null;
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
+        };
+      } catch (e) {
+        console.error('Failed to load organizer state:', e);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState(silent = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (!silent) showToast('手帳に保存しました', 'success');
+      } catch (e) {
+        showToast('保存に失敗しました（容量上限の可能性があります）', 'error');
+      }
+    }
+
+    // =========================================================================
+    // UI Helpers
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-800 text-white',
+        error: 'bg-rose-700 text-white',
+        info: 'bg-stone-800 text-amber-50'
+      };
+      el.className = `toast-anim px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onOk;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirm() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+    document.getElementById('confirm-ok').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirm();
+    });
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function applyThemeAndPaper() {
+      const root = document.getElementById('binder-root');
+      root.classList.remove('theme-brown', 'theme-black', 'theme-navy', 'theme-bordeaux');
+      root.classList.add(state.settings.coverTheme || 'theme-brown');
+
+      ['left-page', 'right-page'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('paper-grid', 'paper-dot', 'paper-lined', 'paper-plain');
+        el.classList.add(state.settings.paperStyle || 'paper-grid');
+      });
+    }
+
+    function updateTabHighlight() {
+      document.querySelectorAll('.index-tab-mobile').forEach((btn) => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = active
+          ? 'index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-stone-800 text-amber-100'
+          : 'index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-white/80 text-stone-700 hover:bg-white';
+      });
+      document.querySelectorAll('.index-tab-desk').forEach((btn) => {
+        const active = btn.dataset.tab === currentTab;
+        if (active) {
+          btn.classList.add('translate-x-2', 'ring-2', 'ring-amber-200');
+        } else {
+          btn.classList.remove('translate-x-2', 'ring-2', 'ring-amber-200');
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      if (tab === currentTab) return;
+      currentTab = tab;
+      render();
+    }
+
+    function goToday() {
+      const now = new Date();
+      selectedDate = formatDateISO(now);
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+      render();
+      showToast('今日の日付へ移動しました');
+    }
+
+    function getMondayISO(dateISO) {
+      const [y, m, d] = dateISO.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const day = dt.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      dt.setDate(dt.getDate() + diff);
+      return formatDateISO(dt);
+    }
+
+    function addDaysISO(dateISO, days) {
+      const [y, m, d] = dateISO.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + days);
+      return formatDateISO(dt);
+    }
+
+    function formatDisplayDate(dateISO) {
+      const [y, m, d] = dateISO.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${y}年${m}月${d}日（${WEEKDAYS_JP[dt.getDay()]}）`;
+    }
+
+    function ensureDaily(dateISO) {
+      if (!state.dailies[dateISO]) {
+        state.dailies[dateISO] = {
+          focus1: '',
+          focus2: '',
+          focus3: '',
+          memo: '',
+          weather: '☀️',
+          mood: '😊',
+          timeline: {}
+        };
+      }
+      return state.dailies[dateISO];
+    }
+
+    // =========================================================================
+    // Main Render Dispatcher
+    // =========================================================================
+    function render() {
+      applyThemeAndPaper();
+      updateTabHighlight();
+      const left = document.getElementById('left-page');
+      const right = document.getElementById('right-page');
+
+      switch (currentTab) {
+        case 'monthly':
+          renderMonthly(left, right);
+          break;
+        case 'weekly':
+          renderWeekly(left, right);
+          break;
+        case 'daily':
+          renderDaily(left, right);
+          break;
+        case 'tasks':
+          renderTasksAndHabits(left, right);
+          break;
+        case 'memos':
+          renderMemos(left, right);
+          break;
+        case 'settings':
+          renderSettings(left, right);
+          break;
+      }
+    }
+
+    // =========================================================================
+    // 1. MONTHLY REFILL
+    // =========================================================================
+    function renderMonthly(left, right) {
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+      let cellsHtml = '';
+      for (let i = 0; i < firstDay; i++) {
+        cellsHtml += `<div class="min-h-[54px] sm:min-h-[68px] p-1 border border-stone-300/60 bg-stone-200/20 rounded-sm"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayOfWeek = (firstDay + day - 1) % 7;
+        const isToday = iso === TODAY_ISO;
+        const isSelected = iso === selectedDate;
+        const evs = state.events[iso] || [];
+        const numColor = dayOfWeek === 0 ? 'text-rose-600' : dayOfWeek === 6 ? 'text-sky-700' : 'text-stone-700';
+
+        cellsHtml += `
+          <button onclick="selectDate('${iso}')" class="text-left min-h-[54px] sm:min-h-[68px] p-1 border rounded-sm transition flex flex-col justify-between ${
+            isSelected
+              ? 'border-amber-600 bg-amber-100/70 ring-1 ring-amber-500'
+              : 'border-stone-300/70 hover:bg-amber-50/70 bg-white/40'
+          }">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-[11px] font-bold ${isToday ? 'bg-amber-700 text-white px-1.5 rounded-full' : numColor}">${day}</span>
+              ${evs.length > 0 ? `<span class="text-[9px] font-bold text-amber-800 bg-amber-200/80 px-1 rounded">${evs.length}</span>` : ''}
+            </div>
+            <div class="space-y-0.5 overflow-hidden w-full mt-0.5">
+              ${evs.slice(0, 2).map((e) => {
+                const st = getCategoryStyle(e.category);
+                return `<div class="text-[9px] leading-tight truncate px-1 rounded ${st.pill}">${e.time ? `${escapeHtml(e.time)} ` : ''}${escapeHtml(e.text)}</div>`;
+              }).join('')}
+              ${evs.length > 2 ? `<div class="text-[9px] text-stone-500">+${evs.length - 2}件</div>` : ''}
+            </div>
+          </button>
+        `;
+      }
+
+      left.innerHTML = `
+        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">MONTHLY PLAN</span>
+            <h2 class="text-lg sm:text-xl font-serif-jp font-bold text-stone-800">${viewYear}年 ${viewMonth + 1}月</h2>
+          </div>
+          <div class="flex items-center gap-1.5 no-print">
+            <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-lg border border-stone-300 bg-white/80 hover:bg-white text-stone-700 font-bold text-sm">‹</button>
+            <button onclick="changeMonth(1)" class="w-8 h-8 rounded-lg border border-stone-300 bg-white/80 hover:bg-white text-stone-700 font-bold text-sm">›</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 gap-1 mb-1 text-center text-[11px] font-bold">
+          <div class="text-rose-600">日</div>
+          <div class="text-stone-600">月</div>
+          <div class="text-stone-600">火</div>
+          <div class="text-stone-600">水</div>
+          <div class="text-stone-600">木</div>
+          <div class="text-stone-600">金</div>
+          <div class="text-sky-700">土</div>
+        </div>
+        <div class="grid grid-cols-7 gap-1 flex-1">${cellsHtml}</div>
+        <div class="mt-3 pt-2 border-t border-stone-300/60 flex items-center justify-between text-[10px] text-stone-500">
+          <span>${escapeHtml(state.settings.ownerName)}</span>
+          <span>日付をタップして右ページで予定を編集</span>
+        </div>
+      `;
+
+      // Right page: Selected day's schedule & quick add
+      const dayEvents = (state.events[selectedDate] || []).slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const dailyMemo = state.dailies[selectedDate]?.memo || '';
+
+      right.innerHTML = `
+        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">SCHEDULE DETAIL</span>
+            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">${formatDisplayDate(selectedDate)}</h2>
+          </div>
+          <button onclick="switchTab('daily')" class="no-print px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-semibold transition">
+            📝 この日の1日ページへ
+          </button>
+        </div>
+
+        <!-- Add Event Form -->
+        <form onsubmit="addEvent(event)" class="no-print mb-4 p-3 rounded-xl bg-white/75 border border-stone-300/80 shadow-sm space-y-2">
+          <div class="text-[11px] font-bold text-stone-700">＋ 予定を追加（開始〜終了時刻で色付き帯表示）</div>
+          <div class="flex flex-wrap gap-2 items-center">
+            <div class="flex items-center gap-1">
+              <input id="ev-time" type="time" aria-label="開始時刻" class="px-2 py-1.5 rounded-lg border border-stone-300 text-xs bg-white w-[106px]" />
+              <span class="text-xs text-stone-400">〜</span>
+              <input id="ev-end-time" type="time" aria-label="終了時刻" class="px-2 py-1.5 rounded-lg border border-stone-300 text-xs bg-white w-[106px]" />
+            </div>
+            <select id="ev-cat" class="px-2 py-1.5 rounded-lg border border-stone-300 text-xs bg-white">
+              <option value="会議">会議（赤系）</option>
+              <option value="仕事">仕事（青系）</option>
+              <option value="制作">制作（緑系）</option>
+              <option value="私用">私用（紫系）</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <input id="ev-text" type="text" placeholder="予定の内容を入力（例：定例会議）..." required class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs bg-white" />
+            <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold shrink-0">追加</button>
+          </div>
+        </form>
+
+        <!-- Events List -->
+        <div class="flex-1 space-y-2 overflow-y-auto pr-1">
+          ${
+            dayEvents.length === 0
+              ? `<div class="text-center py-8 text-xs text-stone-400 border border-dashed border-stone-300 rounded-xl bg-white/30">この日の予定はまだありません</div>`
+              : dayEvents.map((ev) => {
+                  const st = getCategoryStyle(ev.category);
+                  return `
+                  <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border shadow-sm ${st.card}">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <span class="text-xs font-mono font-bold px-2 py-0.5 rounded shrink-0 ${st.time}">${escapeHtml(formatEventTimeRange(ev))}</span>
+                      <div class="min-w-0">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded mr-1 ${st.badge}">${escapeHtml(ev.category || 'メモ')}</span>
+                        <span class="text-xs font-semibold text-stone-800 break-words">${escapeHtml(ev.text)}</span>
+                      </div>
+                    </div>
+                    <button onclick="deleteEvent('${selectedDate}', '${ev.id}')" class="no-print text-stone-400 hover:text-rose-600 text-xs px-1.5 py-0.5 rounded" title="削除">✕</button>
+                  </div>
+                `;
+                }).join('')
+          }
+        </div>
+
+        <!-- Quick Daily Note Preview -->
+        <div class="mt-4 pt-3 border-t border-stone-300/70">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-stone-600">この日のひとことメモ</span>
+            <span class="text-[10px] text-stone-400">自動保存</span>
+          </div>
+          <textarea onchange="updateQuickMemo('${selectedDate}', this.value)" rows="3" placeholder="気づきや引き継ぎ事項をサッと記入..." class="w-full p-2.5 rounded-xl border border-stone-300/80 bg-white/75 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500/40">${escapeHtml(dailyMemo)}</textarea>
+        </div>
+      `;
+    }
+
+    function changeMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      render();
+    }
+
+    function selectDate(iso) {
+      selectedDate = iso;
+      const [y, m] = iso.split('-').map(Number);
+      viewYear = y;
+      viewMonth = m - 1;
+      render();
+    }
+
+    function addEvent(e) {
+      e.preventDefault();
+      const time = document.getElementById('ev-time').value;
+      const endTime = document.getElementById('ev-end-time').value;
+      const category = document.getElementById('ev-cat').value;
+      const text = document.getElementById('ev-text').value.trim();
+      if (!text) return;
+      if (!state.events[selectedDate]) state.events[selectedDate] = [];
+      state.events[selectedDate].push({
+        id: 'ev-' + Date.now(),
+        time,
+        endTime,
+        category,
+        text
+      });
+      saveState(false);
+      render();
+    }
+
+    function deleteEvent(dateISO, id) {
+      if (!state.events[dateISO]) return;
+      state.events[dateISO] = state.events[dateISO].filter((ev) => ev.id !== id);
+      saveState(true);
+      render();
+    }
+
+    function updateQuickMemo(dateISO, val) {
+      const daily = ensureDaily(dateISO);
+      daily.memo = val;
+      saveState(true);
+    }
+
+    // =========================================================================
+    // 2. WEEKLY LEFT REFILL
+    // =========================================================================
+    function renderWeekly(left, right) {
+      const mondayISO = getMondayISO(selectedDate);
+      const sundayISO = addDaysISO(mondayISO, 6);
+      const weekDates = Array.from({ length: 7 }, (_, i) => addDaysISO(mondayISO, i));
+      const weekNote = state.weeklyNotes[mondayISO] || '';
+      const pendingTasks = state.tasks.filter((t) => !t.done);
+
+      left.innerHTML = `
+        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">WEEKLY LEFT</span>
+            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">${mondayISO} 〜 ${sundayISO.slice(5)}</h2>
+          </div>
+          <div class="flex items-center gap-1.5 no-print">
+            <button onclick="shiftWeek(-7)" class="w-8 h-8 rounded-lg border border-stone-300 bg-white/80 hover:bg-white text-stone-700 font-bold text-sm">‹</button>
+            <button onclick="shiftWeek(7)" class="w-8 h-8 rounded-lg border border-stone-300 bg-white/80 hover:bg-white text-stone-700 font-bold text-sm">›</button>
+          </div>
+        </div>
+        <div class="flex-1 flex flex-col divide-y divide-stone-300/70">
+          ${weekDates.map((iso, idx) => {
+            const [, m, d] = iso.split('-').map(Number);
+            const evs = (state.events[iso] || []).slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+            const isToday = iso === TODAY_ISO;
+            const isSelected = iso === selectedDate;
+            const dayColor = idx === 6 ? 'text-rose-600' : idx === 5 ? 'text-sky-700' : 'text-stone-700';
+            const dayLabel = ['月', '火', '水', '木', '金', '土', '日'][idx];
+            return `
+              <div onclick="selectDate('${iso}')" class="flex-1 py-2 px-2 flex items-start gap-2.5 cursor-pointer transition rounded ${
+                isSelected ? 'bg-emerald-50/80 ring-1 ring-emerald-400/60' : 'hover:bg-white/50'
+              }">
+                <div class="w-12 shrink-0 text-center">
+                  <div class="text-xs font-bold ${isToday ? 'bg-emerald-700 text-white rounded-full px-1.5' : dayColor}">${m}/${d}</div>
+                  <div class="text-[10px] ${dayColor} font-semibold">(${dayLabel})</div>
+                </div>
+                <div class="flex-1 min-w-0 space-y-0.5">
+                  ${
+                    evs.length === 0
+                      ? `<span class="text-[11px] text-stone-400">—</span>`
+                      : evs.map((ev) => {
+                          const st = getCategoryStyle(ev.category);
+                          return `<div class="text-[11px] px-1.5 py-0.5 rounded truncate ${st.pill}"><span class="font-mono font-bold mr-1">${escapeHtml(formatEventTimeRange(ev))}</span>${escapeHtml(ev.text)}</div>`;
+                        }).join('')
+                  }
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      right.innerHTML = `
+        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">WEEKLY NOTES &amp; TASKS</span>
+            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">今週のフリーメモ・未完了タスク</h2>
+          </div>
+          <button onclick="switchTab('tasks')" class="no-print px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-semibold">タスク管理へ</button>
+        </div>
+
+        <div class="mb-4">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-stone-700">今週の目標・振り返りメモ</span>
+            <span class="text-[10px] text-stone-400">自動保存</span>
+          </div>
+          <textarea oninput="updateWeeklyNote('${mondayISO}', this.value)" rows="8" placeholder="今週の重点テーマ、気づき、来週への引き継ぎなどを自由に記入..." class="w-full p-3 rounded-xl border border-stone-300/80 bg-white/75 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/40">${escapeHtml(weekNote)}</textarea>
+        </div>
+
+        <div class="flex-1 flex flex-col min-h-0">
+          <div class="text-[11px] font-bold text-stone-700 mb-2">未完了タスク（${pendingTasks.length}件）</div>
+          <div class="flex-1 overflow-y-auto space-y-1.5 pr-1">
+            ${
+              pendingTasks.length === 0
+                ? `<div class="text-center py-6 text-xs text-stone-400 border border-dashed border-stone-300 rounded-xl bg-white/30">未完了のタスクはありません</div>`
+                : pendingTasks.map((t) => `
+                    <label class="flex items-center gap-2.5 p-2 rounded-lg bg-white/80 border border-stone-300/70 cursor-pointer hover:bg-white">
+                      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')" class="w-4 h-4 accent-emerald-700 rounded" />
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-semibold shrink-0">${escapeHtml(t.category || '一般')}</span>
+                      <span class="text-xs text-stone-800 truncate">${escapeHtml(t.text)}</span>
+                    </label>
+                  `).join('')
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function updateWeeklyNote(mondayISO, val) {
+      state.weeklyNotes[mondayISO] = val;
+      saveState(true);
+    }
+
+    function shiftWeek(days) {
+      selectedDate = addDaysISO(selectedDate, days);
+      const [y, m] = selectedDate.split('-').map(Number);
+      viewYear = y;
+      viewMonth = m - 1;
+      render();
+    }
+
+    // =========================================================================
+    // 5. FREE MEMO REFILL
+    // =========================================================================
+    function renderMemos(left, right) {
+      if (!activeMemoId && state.memos.length > 0) activeMemoId = state.memos[0].id;
+      const activeMemo = state.memos.find((m) => m.id === activeMemoId);
+
+      left.innerHTML = `
+        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">FREE NOTES</span>
+            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">メモ一覧（${state.memos.length}枚）</h2>
+          </div>
+          <button onclick="createMemo()" class="no-print px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold shadow-sm">＋ 新規メモ</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto space-y-2 pr-1">
+          ${state.memos.length === 0 ? `<div class="text-center py-8 text-xs text-stone-400">メモがありません。「＋ 新規メモ」から作成できます。</div>` : ''}
+          ${state.memos.map((m) => `
+            <button onclick="selectMemo('${m.id}')" class="w-full text-left p-3 rounded-xl border transition ${
+              m.id === activeMemoId
+                ? 'bg-rose-50 border-rose-500 shadow-sm'
+                : 'bg-white/75 border-stone-300/70 hover:bg-white'
+            }">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-bold text-stone-800 truncate">${escapeHtml(m.title || '無題のメモ')}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-200 text-stone-600 shrink-0">${escapeHtml(m.tag || 'メモ')}</span>
+              </div>
+              <div class="text-[11px] text-stone-500 line-clamp-2">${escapeHtml(m.body || '')}</div>
+              <div class="text-[10px] text-stone-400 mt-1">更新: ${escapeHtml(m.updatedAt || TODAY_ISO)}</div>
+            </button>
+          `).join('')}
+        </div>
+      `;
+
+      right.innerHTML = activeMemo
+        ? `
+          <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50 gap-2">
+            <input type="text" value="${escapeHtml(activeMemo.title)}" oninput="updateMemoField('${activeMemo.id}', 'title', this.value)" placeholder="メモのタイトル" class="flex-1 font-serif-jp font-bold text-base sm:text-lg bg-transparent text-stone-800 focus:outline-none border-b border-transparent focus:border-rose-500" />
+            <input type="text" value="${escapeHtml(activeMemo.tag)}" oninput="updateMemoField('${activeMemo.id}', 'tag', this.value)" placeholder="タグ" class="w-20 px-2 py-1 rounded-lg border border-stone-300 bg-white text-[11px]" />
+            <button onclick="deleteMemo('${activeMemo.id}')" class="no-print text-xs px-2 py-1 rounded-lg bg-stone-200 hover:bg-rose-600 hover:text-white text-stone-600 transition">削除</button>
+          </div>
+          <textarea oninput="updateMemoField('${activeMemo.id}', 'body', this.value)" placeholder="自由にノートを書いてください..." class="flex-1 min-h-[380px] w-full p-3 rounded-xl border border-stone-300/70 bg-white/60 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500/30">${escapeHtml(activeMemo.body)}</textarea>
+          <div class="mt-2 flex items-center justify-between text-[10px] text-stone-500">
+            <span>自動保存済み</span>
+            <button onclick="copyMemoText('${activeMemo.id}')" class="no-print px-2.5 py-1 rounded bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 font-semibold">📋 本文コピー</button>
+          </div>
+        `
+        : `<div class="flex-1 flex items-center justify-center text-xs text-stone-400">左のリストからメモを選択するか、新規作成してください。</div>`;
+    }
+
+    function selectMemo(id) {
+      activeMemoId = id;
+      render();
+    }
+
+    function createMemo() {
+      const id = 'm-' + Date.now();
+      state.memos.unshift({ id, title: '新しいメモ', tag: 'アイデア', updatedAt: TODAY_ISO, body: '' });
+      activeMemoId = id;
+      saveState(false);
+      render();
+    }
+
+    function updateMemoField(id, field, val) {
+      const m = state.memos.find((item) => item.id === id);
+      if (!m) return;
+      m[field] = val;
+      m.updatedAt = TODAY_ISO;
+      saveState(true);
+    }
+
+    function deleteMemo(id) {
+      openConfirm('メモの削除', 'このメモページを削除しますか？', () => {
+        state.memos = state.memos.filter((item) => item.id !== id);
+        activeMemoId = state.memos[0]?.id || null;
+        saveState(true);
+        render();
+        showToast('メモを削除しました');
+      });
+    }
+
+    function copyMemoText(id) {
+      const m = state.memos.find((item) => item.id === id);
+      if (!m) return;
+      const text = `${m.title}\n\n${m.body}`;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        const ok = document.execCommand('copy');
+        if (ok) {
+          showToast('メモの本文をコピーしました', 'success');
+        } else {
+          showToast('コピーに失敗しました', 'error');
+        }
+      } catch (e) {
+        showToast('コピーに失敗しました', 'error');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    // =========================================================================
+    // 3. DAILY REFILL
+    // =========================================================================
+    function renderDaily(left, right) {
+      const daily = ensureDaily(selectedDate);
+      const hours = Array.from({ length: 17 }, (_, i) => String(i + 6).padStart(2, '0'));
+      const dayEvents = (state.events[selectedDate] || []).slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const weathers = ['☀️', '⛅', '☁️', '🌧️', '❄️'];
+      const moods = ['😄', '😊', '😐', '😓', '🔥'];
+
+      // Find events that overlap a given hour slot [hNum:00, hNum+1:00)
+      const getSlotEvents = (hStr) => {
+        const slotStart = Number(hStr) * 60;
+        const slotEnd = slotStart + 60;
+        return dayEvents.filter((ev) => {
+          const evStart = toMinutes(ev.time);
+          if (evStart === null) return false;
+          const evEnd = toMinutes(ev.endTime);
+          if (evEnd !== null && evEnd > evStart) {
+            return evStart < slotEnd && evEnd > slotStart;
+          }
+          return evStart >= slotStart && evStart < slotEnd;
+        });
+      };
+
+      left.innerHTML = `
+        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">DAILY TIMELINE</span>
+            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">${formatDisplayDate(selectedDate)}</h2>
+          </div>
+          <div class="flex items-center gap-1.5 no-print">
+            <button onclick="shiftDaily(-1)" class="w-8 h-8 rounded-lg border border-stone-300 bg-white/80 hover:bg-white text-stone-700 font-bold text-sm">‹</button>
+            <button onclick="shiftDaily(1)" class="w-8 h-8 rounded-lg border border-stone-300 bg-white/80 hover:bg-white text-stone-700 font-bold text-sm">›</button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto space-y-1 pr-1">
+          ${hours.map((h) => {
+            const slotEvs = getSlotEvents(h);
+            return `
+            <div class="flex items-start gap-2">
+              <span class="w-11 pt-1 text-[11px] font-mono font-bold text-stone-500 shrink-0">${h}:00</span>
+              <div class="flex-1 min-w-0 space-y-1">
+                ${slotEvs.map((ev) => {
+                  const st = getCategoryStyle(ev.category);
+                  const isStartHour = toMinutes(ev.time) !== null && Math.floor(toMinutes(ev.time) / 60) === Number(h);
+                  return `<div class="px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 shadow-sm ${st.slot}">
+                    <span class="text-[9px] font-bold px-1 py-0.5 rounded shrink-0 ${st.badge}">${escapeHtml(ev.category || '予定')}</span>
+                    <span class="truncate">${isStartHour ? `${escapeHtml(formatEventTimeRange(ev))} ` : '↳ '}${escapeHtml(ev.text)}</span>
+                  </div>`;
+                }).join('')}
+                <input type="text" value="${escapeHtml(daily.timeline?.[h] || '')}" oninput="updateTimeline('${selectedDate}', '${h}', this.value)" placeholder="" class="w-full px-2 py-1 rounded border-b border-stone-300/80 bg-white/40 focus:bg-white/90 text-xs focus:outline-none focus:border-sky-600" />
+              </div>
+            </div>
+          `;
+          }).join('')}
+        </div>
+      `;
+
+      right.innerHTML = `
+        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">TODAY'S FOCUS &amp; LOG</span>
+            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">今日の最優先・振り返り</h2>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-4 p-3 rounded-xl bg-white/75 border border-stone-300/80">
+          <div>
+            <div class="text-[10px] font-bold text-stone-500 mb-1">天気</div>
+            <div class="flex gap-1 flex-wrap">
+              ${weathers.map((w) => `
+                <button onclick="setDailyMeta('${selectedDate}', 'weather', '${w}')" class="w-7 h-7 rounded-lg text-sm transition ${
+                  daily.weather === w ? 'bg-sky-100 ring-2 ring-sky-500' : 'bg-stone-100 hover:bg-stone-200'
+                }">${w}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold text-stone-500 mb-1">コンディション</div>
+            <div class="flex gap-1 flex-wrap">
+              ${moods.map((md) => `
+                <button onclick="setDailyMeta('${selectedDate}', 'mood', '${md}')" class="w-7 h-7 rounded-lg text-sm transition ${
+                  daily.mood === md ? 'bg-amber-100 ring-2 ring-amber-500' : 'bg-stone-100 hover:bg-stone-200'
+                }">${md}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2 mb-4">
+          <div class="text-[11px] font-bold text-stone-700">★ 今日の最優先3タスク（Big 3）</div>
+          ${[1, 2, 3].map((n) => `
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-sky-700 text-white text-[10px] font-bold flex items-center justify-center shrink-0">${n}</span>
+              <input type="text" value="${escapeHtml(daily['focus' + n] || '')}" oninput="updateDailyField('${selectedDate}', 'focus${n}', this.value)" placeholder="最優先事項 ${n}..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white/80 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="flex-1 flex flex-col min-h-0">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-stone-700">自由ログ・気づき・振り返り</span>
+            <span class="text-[10px] text-stone-400">自動保存</span>
+          </div>
+          <textarea oninput="updateDailyField('${selectedDate}', 'memo', this.value)" placeholder="今日の出来事、良かったこと、明日への申し送り..." class="flex-1 min-h-[200px] w-full p-3 rounded-xl border border-stone-300/80 bg-white/75 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500/40">${escapeHtml(daily.memo || '')}</textarea>
+        </div>
+      `;
+    }
+
+    function updateTimeline(dateISO, hour, val) {
+      const daily = ensureDaily(dateISO);
+      if (!daily.timeline) daily.timeline = {};
+      daily.timeline[hour] = val;
+      saveState(true);
+    }
+
+    function updateDailyField(dateISO, field, val) {
+      const daily = ensureDaily(dateISO);
+      daily[field] = val;
+      saveState(true);
+    }
+
+    function setDailyMeta(dateISO, field, val) {
+      const daily = ensureDaily(dateISO);
+      daily[field] = val;
+      saveState(true);
+      render();
+    }
+
+    function shiftDaily(days) {
+      selectedDate = addDaysISO(selectedDate, days);
+      const [y, m] = selectedDate.split('-').map(Number);
+      viewYear = y;
+      viewMonth = m - 1;
+      render();
+    }
+
+    // =========================================================================
+    // 4. TASKS & HABIT TRACKER REFILL
+    // =========================================================================
+    function renderTasksAndHabits(left, right) {
+      const mondayISO = getMondayISO(selectedDate);
+      const weekDates = Array.from({ length: 7 }, (_, i) => addDaysISO(mondayISO, i));
+      const dayLabels = ['月', '火', '水', '木', '金', '土', '日'];
+      const doneCount = state.tasks.filter((t) => t.done).length;
+
+      left.innerHTML = `
+        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">TASK LIST</span>
+            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">タスク管理（${doneCount}/${state.tasks.length} 完了）</h2>
+          </div>
+        </div>
+
+        <form onsubmit="addTask(event)" class="no-print mb-3 flex flex-wrap sm:flex-nowrap gap-2">
+          <select id="task-cat" class="px-2 py-1.5 rounded-lg border border-stone-300 text-xs bg-white">
+            <option value="仕事">仕事</option>
+            <option value="制作">制作</option>
+            <option value="経理">経理</option>
+            <option value="私用">私用</option>
+          </select>
+          <input id="task-text" type="text" placeholder="新しいタスクを入力..." required class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs bg-white" />
+          <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold shrink-0">追加</button>
+        </form>
+
+        <div class="flex-1 overflow-y-auto space-y-1.5 pr-1">
+          ${
+            state.tasks.length === 0
+              ? `<div class="text-center py-8 text-xs text-stone-400">タスクはありません</div>`
+              : state.tasks.map((t) => `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/80 border border-stone-300/70">
+                    <label class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+                      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')" class="w-4 h-4 accent-indigo-700 rounded shrink-0" />
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 font-semibold shrink-0">${escapeHtml(t.category || '一般')}</span>
+                      <span class="text-xs truncate ${t.done ? 'line-through text-stone-400' : 'text-stone-800'}">${escapeHtml(t.text)}</span>
+                    </label>
+                    <button onclick="deleteTask('${t.id}')" class="no-print text-stone-400 hover:text-rose-600 text-xs px-1.5">✕</button>
+                  </div>
+                `).join('')
+          }
+        </div>
+      `;
+
+      right.innerHTML = `
+        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-stone-400/50">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">HABIT TRACKER</span>
+            <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">週間習慣トラッカー</h2>
+          </div>
+          <div class="flex items-center gap-1.5 no-print">
+            <button onclick="shiftWeek(-7)" class="w-7 h-7 rounded-lg border border-stone-300 bg-white/80 hover:bg-white text-stone-700 font-bold text-xs">‹</button>
+            <button onclick="shiftWeek(7)" class="w-7 h-7 rounded-lg border border-stone-300 bg-white/80 hover:bg-white text-stone-700 font-bold text-xs">›</button>
+          </div>
+        </div>
+
+        <form onsubmit="addHabit(event)" class="no-print mb-3 flex gap-2">
+          <input id="habit-name" type="text" placeholder="習慣にしたいことを追加..." required class="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs bg-white" />
+          <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shrink-0">追加</button>
+        </form>
+
+        <div class="flex-1 overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-stone-300 text-stone-600">
+                <th class="text-left py-2 pr-2 font-bold">習慣項目</th>
+                ${weekDates.map((iso, i) => `
+                  <th class="text-center py-2 px-1 font-bold ${iso === TODAY_ISO ? 'text-emerald-700' : ''}">
+                    <div>${dayLabels[i]}</div>
+                    <div class="text-[9px] font-normal text-stone-400">${Number(iso.slice(8))}</div>
+                  </th>
+                `).join('')}
+                <th class="w-6 no-print"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-200">
+              ${state.habits.map((h) => `
+                <tr>
+                  <td class="py-2.5 pr-2 font-medium text-stone-800">${escapeHtml(h.name)}</td>
+                  ${weekDates.map((iso) => {
+                    const checked = Boolean(h.checks?.[iso]);
+                    return `
+                      <td class="text-center py-2 px-1">
+                        <button onclick="toggleHabit('${h.id}', '${iso}')" class="w-7 h-7 rounded-full border text-xs font-bold transition ${
+                          checked
+                            ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                            : 'bg-white/80 border-stone-300 text-stone-300 hover:border-emerald-400'
+                        }">${checked ? '●' : '○'}</button>
+                      </td>
+                    `;
+                  }).join('')}
+                  <td class="text-center no-print">
+                    <button onclick="deleteHabit('${h.id}')" class="text-stone-400 hover:text-rose-600 text-xs">✕</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function addTask(e) {
+      e.preventDefault();
+      const category = document.getElementById('task-cat').value;
+      const text = document.getElementById('task-text').value.trim();
+      if (!text) return;
+      state.tasks.unshift({ id: 't-' + Date.now(), text, category, done: false });
+      saveState(false);
+      render();
+    }
+
+    function toggleTask(id) {
+      const t = state.tasks.find((item) => item.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      saveState(true);
+      render();
+    }
+
+    function deleteTask(id) {
+      state.tasks = state.tasks.filter((item) => item.id !== id);
+      saveState(true);
+      render();
+    }
+
+    function addHabit(e) {
+      e.preventDefault();
+      const name = document.getElementById('habit-name').value.trim();
+      if (!name) return;
+      state.habits.push({ id: 'h-' + Date.now(), name, checks: {} });
+      saveState(false);
+      render();
+    }
+
+    function toggleHabit(id, dateISO) {
+      const h = state.habits.find((item) => item.id === id);
+      if (!h) return;
+      if (!h.checks) h.checks = {};
+      h.checks[dateISO] = !h.checks[dateISO];
+      saveState(true);
+      render();
+    }
+
+    function deleteHabit(id) {
+      openConfirm('習慣の削除', 'この習慣項目を削除しますか？', () => {
+        state.habits = state.habits.filter((item) => item.id !== id);
+        saveState(true);
+        render();
+      });
+    }
+
+    // =========================================================================
+    // 6. SETTINGS & BACKUP REFILL
+    // =========================================================================
+    function renderSettings(left, right) {
+      const themes = [
+        { id: 'theme-brown', label: 'キャメルブラウン', color: '#4a3222' },
+        { id: 'theme-black', label: 'クラシックブラック', color: '#1e2022' },
+        { id: 'theme-navy', label: 'ミッドナイトネイビー', color: '#1d2d44' },
+        { id: 'theme-bordeaux', label: 'ボルドーワイン', color: '#4a1c24' }
+      ];
+      const papers = [
+        { id: 'paper-grid', label: '方眼（5mm風）' },
+        { id: 'paper-dot', label: 'ドット方眼' },
+        { id: 'paper-lined', label: '横罫線' },
+        { id: 'paper-plain', label: '無地（クリーム）' }
+      ];
+
+      left.innerHTML = `
+        <div class="mb-4 pb-2 border-b-2 border-stone-400/50">
+          <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">CUSTOMIZE</span>
+          <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">表紙・リフィル設定</h2>
+        </div>
+
+        <div class="space-y-5">
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">手帳オーナー名</label>
+            <input type="text" value="${escapeHtml(state.settings.ownerName)}" oninput="updateSetting('ownerName', this.value)" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm" />
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-stone-700 mb-2">レザーカバーの色</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${themes.map((t) => `
+                <button onclick="updateSetting('coverTheme', '${t.id}')" class="p-2.5 rounded-xl border flex items-center gap-2.5 bg-white/85 hover:bg-white transition ${
+                  state.settings.coverTheme === t.id ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'
+                }">
+                  <span class="w-6 h-6 rounded-full shrink-0 shadow-inner" style="background:${t.color}"></span>
+                  <span class="text-xs font-semibold text-stone-800">${t.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-stone-700 mb-2">リフィル用紙のパターン</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${papers.map((p) => `
+                <button onclick="updateSetting('paperStyle', '${p.id}')" class="p-2.5 rounded-xl border text-xs font-semibold bg-white/85 hover:bg-white transition ${
+                  state.settings.paperStyle === p.id ? 'border-amber-600 ring-2 ring-amber-400/50 text-amber-900' : 'border-stone-300 text-stone-700'
+                }">${p.label}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      right.innerHTML = `
+        <div class="mb-4 pb-2 border-b-2 border-stone-400/50">
+          <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">DATA &amp; BACKUP</span>
+          <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">バックアップ・復元</h2>
+        </div>
+
+        <div class="space-y-4">
+          <div class="p-4 rounded-xl bg-white/80 border border-stone-300/80 space-y-3">
+            <div class="text-xs font-bold text-stone-800">JSONファイルで保存・復元</div>
+            <p class="text-[11px] text-stone-600 leading-relaxed">
+              この手帳のデータはブラウザ内に自動保存されています（既存のカレンダーアプリとは完全に独立した保存領域です）。機種変更やPC間の移動にはバックアップをご利用ください。
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportBackup()" class="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-50 text-xs font-bold">⬇️ バックアップ保存 (.json)</button>
+              <label class="px-4 py-2 rounded-xl bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 text-xs font-bold cursor-pointer">
+                ⬆️ バックアップ復元
+                <input type="file" accept="application/json" onchange="importBackup(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-rose-50/80 border border-rose-200 space-y-2">
+            <div class="text-xs font-bold text-rose-800">データの初期化</div>
+            <p class="text-[11px] text-rose-700">このシステム手帳の記録のみをすべて消去して初期状態に戻します。既存カレンダーアプリのデータには影響しません。</p>
+            <button onclick="resetAllData()" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">初期化する</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateSetting(key, val) {
+      state.settings[key] = val;
+      saveState(true);
+      render();
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `river130_organizer_backup_${TODAY_ISO}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップを書き出しました', 'success');
+    }
+
+    function importBackup(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          state = {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
+          };
+          saveState(false);
+          render();
+          showToast('バックアップを復元しました', 'success');
+        } catch (err) {
+          showToast('ファイルの読み込みに失敗しました', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAllData() {
+      openConfirm('手帳データの初期化', 'すべての予定・メモ・タスク・習慣を消去して初期状態に戻します。よろしいですか？', () => {
+        state = structuredClone(DEFAULT_STATE);
+        activeMemoId = state.memos[0]?.id || null;
+        saveState(false);
+        render();
+        showToast('初期化しました');
+      });
+    }
+
+    // Initial boot
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
