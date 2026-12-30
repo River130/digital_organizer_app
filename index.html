@@ -137,6 +137,25 @@
       animation: toastIn 0.22s ease-out forwards;
     }
 
+    /* Free-placement sticker overlay */
+    .sticker-free-item {
+      position: absolute;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      transform-origin: center center;
+    }
+    .sticker-free-item:active {
+      cursor: grabbing;
+    }
+    .sticker-free-item.is-selected .sticker-free-frame {
+      outline: 2px dashed rgba(217, 119, 6, 0.85);
+      outline-offset: 3px;
+      border-radius: 10px;
+      background: rgba(255, 251, 235, 0.45);
+    }
+
     @media print {
       body { background: #ffffff !important; }
       .no-print { display: none !important; }
@@ -164,6 +183,9 @@
       </div>
     </div>
     <div class="flex items-center gap-2">
+      <button onclick="openStickerModal()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition active:scale-95">
+        🏷️ ステッカー
+      </button>
       <button onclick="goToday()" class="px-3 py-1.5 rounded-lg bg-white/90 hover:bg-white text-stone-700 text-xs font-semibold shadow-sm border border-stone-300 transition active:scale-95">
         今日へ戻る
       </button>
@@ -217,7 +239,7 @@
           </div>
 
           <!-- Right Page -->
-          <section id="right-page" class="paper-sheet paper-grid flex-1 min-w-0 p-3.5 sm:p-5 min-h-[420px] lg:min-h-[600px] flex flex-col rounded-b-lg lg:rounded-b-none lg:rounded-r-lg">
+          <section id="right-page" class="paper-sheet paper-grid relative flex-1 min-w-0 p-3.5 sm:p-5 min-h-[420px] lg:min-h-[600px] flex flex-col rounded-b-lg lg:rounded-b-none lg:rounded-r-lg">
             <!-- Rendered dynamically -->
           </section>
 
@@ -256,6 +278,45 @@
       <div class="flex justify-end gap-2">
         <button id="confirm-cancel" class="px-4 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold">キャンセル</button>
         <button id="confirm-ok" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticker Library Modal -->
+  <div id="sticker-modal" class="no-print fixed inset-0 bg-black/50 backdrop-blur-[2px] hidden items-center justify-center p-3 sm:p-4 z-50">
+    <div class="bg-[#fdfaf3] rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-stone-300 overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-stone-300 bg-white/80">
+        <div>
+          <h3 class="text-sm font-bold text-stone-800">🏷️ マイステッカー帳</h3>
+          <p id="sticker-target-label" class="text-[11px] text-amber-800 font-semibold"></p>
+        </div>
+        <button onclick="closeStickerModal()" class="w-8 h-8 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-bold">✕</button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-white/80 border border-dashed border-amber-400">
+          <div class="flex items-center gap-2">
+            <label class="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shadow-sm transition active:scale-95">
+              ＋ 画像を追加（PNG/WebP/JPG）
+              <input id="sticker-upload-input" type="file" accept="image/*" multiple onchange="handleStickerUpload(event)" class="hidden" />
+            </label>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px]">
+            <span class="text-stone-500 font-semibold">貼るサイズ:</span>
+            <button type="button" onclick="setStickerSize('sm')" data-ssize="sm" class="sticker-size-btn px-2 py-1 rounded border text-[11px] font-bold">小</button>
+            <button type="button" onclick="setStickerSize('md')" data-ssize="md" class="sticker-size-btn px-2 py-1 rounded border text-[11px] font-bold">中</button>
+            <button type="button" onclick="setStickerSize('lg')" data-ssize="lg" class="sticker-size-btn px-2 py-1 rounded border text-[11px] font-bold">大</button>
+          </div>
+        </div>
+
+        <div id="sticker-library-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <div class="px-4 py-2.5 border-t border-stone-300 bg-white/70 flex items-center justify-between text-[10px] text-stone-500">
+        <span>※画像は自動リサイズしてブラウザ内に保存されます</span>
+        <button onclick="closeStickerModal()" class="px-3 py-1 rounded-lg bg-stone-800 text-white font-semibold">閉じる</button>
       </div>
     </div>
   </div>
@@ -353,30 +414,24 @@
         coverTheme: 'theme-brown', // theme-brown | theme-black | theme-navy | theme-bordeaux
         paperStyle: 'paper-grid'   // paper-grid | paper-dot | paper-lined | paper-plain
       },
-      // Key: YYYY-MM-DD -> Array of { id, time, endTime, text, category }
       events: {
         [TODAY_ISO]: [
           { id: 'ev-sample-1', time: '09:00', endTime: '11:00', text: '経営定例会議', category: '会議' },
           { id: 'ev-sample-2', time: '14:00', endTime: '15:30', text: 'コンテンツ企画メモ見直し', category: '制作' }
         ]
       },
-      // Key: YYYY-MM-DD -> { focus1, focus2, focus3, memo, mood, weather, timeline: { '06'...'22': string } }
       dailies: {},
-      // Key: YYYY-MM-DD (Monday of week) -> string
       weeklyNotes: {},
-      // Tasks
       tasks: [
         { id: 't-1', text: '今週の最重要タスクを3つ書き出す', done: false, category: '仕事' },
         { id: 't-2', text: '領収書・レシートをスキャンして整理', done: false, category: '経理' },
         { id: 't-3', text: 'アイデアメモを見返す', done: true, category: '制作' }
       ],
-      // Habits
       habits: [
         { id: 'h-1', name: '朝の白湯・ストレッチ', checks: {} },
         { id: 'h-2', name: '1日の振り返り記入', checks: {} },
         { id: 'h-3', name: '30分のインプット / 制作', checks: {} }
       ],
-      // Free memos
       memos: [
         {
           id: 'm-1',
@@ -385,16 +440,22 @@
           updatedAt: TODAY_ISO,
           body: '・左ページと右ページを見開きで使えます。\n・右端（スマホは上部）のインデックスタブからリフィルを切り替えられます。\n・設定タブから本革カバーの色や方眼/ドット用紙を変更できます。\n・データはブラウザに自動保存されます。定期的なJSONバックアップがおすすめです。'
         }
-      ]
+      ],
+      stickerLibrary: [],
+      placedStickers: {}
     };
 
     let state = loadState();
     let currentTab = 'monthly';
     let selectedDate = TODAY_ISO;
     let viewYear = todayObj.getFullYear();
-    let viewMonth = todayObj.getMonth(); // 0-indexed
+    let viewMonth = todayObj.getMonth();
     let activeMemoId = state.memos[0]?.id || null;
     let confirmCallback = null;
+    let stickerDefaultSize = 'md';
+    let selectedStickerKey = null;
+    let selectedStickerId = null;
+    let dragStickerState = null;
 
     function loadState() {
       try {
@@ -404,7 +465,9 @@
         return {
           ...structuredClone(DEFAULT_STATE),
           ...parsed,
-          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          stickerLibrary: Array.isArray(parsed.stickerLibrary) ? parsed.stickerLibrary : [],
+          placedStickers: parsed.placedStickers && typeof parsed.placedStickers === 'object' ? parsed.placedStickers : {}
         };
       } catch (e) {
         console.error('Failed to load organizer state:', e);
@@ -422,18 +485,122 @@
     }
 
     // =========================================================================
-    // UI Helpers
+    // Core Utility & Navigation Functions
     // =========================================================================
-    function showToast(msg, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const colors = {
-        success: 'bg-emerald-800 text-white',
-        error: 'bg-rose-700 text-white',
-        info: 'bg-stone-800 text-amber-50'
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseLocalDate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDaysISO(iso, days) {
+      const dt = parseLocalDate(iso);
+      dt.setDate(dt.getDate() + days);
+      return formatDateISO(dt);
+    }
+
+    function getMondayISO(iso) {
+      const dt = parseLocalDate(iso);
+      const day = dt.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      dt.setDate(dt.getDate() + diff);
+      return formatDateISO(dt);
+    }
+
+    function formatDisplayDate(iso) {
+      const dt = parseLocalDate(iso);
+      return `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日（${WEEKDAYS_JP[dt.getDay()]}）`;
+    }
+
+    function ensureDaily(iso) {
+      if (!state.dailies[iso]) {
+        state.dailies[iso] = {
+          focus1: '',
+          focus2: '',
+          focus3: '',
+          memo: '',
+          mood: '',
+          weather: '',
+          timeline: {}
+        };
+      }
+      return state.dailies[iso];
+    }
+
+    function applyThemeAndPaper() {
+      const root = document.getElementById('binder-root');
+      if (root) {
+        root.classList.remove('theme-brown', 'theme-black', 'theme-navy', 'theme-bordeaux');
+        root.classList.add(state.settings.coverTheme || 'theme-brown');
+      }
+      const paperClasses = ['paper-grid', 'paper-dot', 'paper-lined', 'paper-plain'];
+      const chosen = state.settings.paperStyle || 'paper-grid';
+      ['left-page', 'right-page'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove(...paperClasses);
+        el.classList.add(chosen);
+      });
+    }
+
+    function updateTabHighlight() {
+      const deskActiveColors = {
+        monthly: 'bg-amber-600',
+        weekly: 'bg-emerald-700',
+        daily: 'bg-sky-700',
+        tasks: 'bg-indigo-700',
+        memos: 'bg-rose-700',
+        settings: 'bg-stone-700'
       };
-      el.className = `toast-anim px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold ${colors[type] || colors.info}`;
-      el.textContent = msg;
+      document.querySelectorAll('.index-tab-mobile').forEach((btn) => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = active
+          ? `index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition ${deskActiveColors[currentTab] || 'bg-amber-600'} text-white`
+          : 'index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-white/80 text-stone-700 hover:bg-white';
+      });
+      document.querySelectorAll('.index-tab-desk').forEach((btn) => {
+        const tab = btn.dataset.tab;
+        const active = tab === currentTab;
+        btn.classList.toggle('translate-x-2', active);
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-amber-300', active);
+      });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      selectedStickerKey = null;
+      selectedStickerId = null;
+      render();
+    }
+
+    function goToday() {
+      selectedDate = TODAY_ISO;
+      viewYear = todayObj.getFullYear();
+      viewMonth = todayObj.getMonth();
+      render();
+      showToast('今日の日付へ戻りました');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colorCls = type === 'success'
+        ? 'bg-emerald-700 text-white'
+        : type === 'error'
+          ? 'bg-rose-600 text-white'
+          : 'bg-stone-800 text-amber-50';
+      el.className = `toast-anim px-3.5 py-2 rounded-xl shadow-lg text-xs font-semibold ${colorCls}`;
+      el.textContent = message;
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
@@ -443,116 +610,385 @@
     }
 
     function openConfirm(title, message, onOk) {
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      confirmCallback = onOk;
       const modal = document.getElementById('confirm-modal');
+      const titleEl = document.getElementById('confirm-title');
+      const msgEl = document.getElementById('confirm-message');
+      const okBtn = document.getElementById('confirm-ok');
+      const cancelBtn = document.getElementById('confirm-cancel');
+      if (!modal || !titleEl || !msgEl || !okBtn || !cancelBtn) return;
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      confirmCallback = onOk;
+
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        confirmCallback = null;
+      };
+
+      cancelBtn.onclick = close;
+      okBtn.onclick = () => {
+        const cb = confirmCallback;
+        close();
+        if (typeof cb === 'function') cb();
+      };
     }
 
-    function closeConfirm() {
-      const modal = document.getElementById('confirm-modal');
+    // =========================================================================
+    // Digital Sticker Helpers (Free Placement + Compact Preview)
+    // =========================================================================
+    const STICKER_SIZE_CLASSES = {
+      sm: 'w-10 h-10',
+      md: 'w-16 h-16',
+      lg: 'w-24 h-24'
+    };
+
+    function getStickerTarget() {
+      if (currentTab === 'memos' && activeMemoId) {
+        const m = state.memos.find((item) => item.id === activeMemoId);
+        return { key: `memo:${activeMemoId}`, label: `メモ「${m?.title || '無題'}」に貼る` };
+      }
+      return { key: `date:${selectedDate}`, label: `${formatDisplayDate(selectedDate)} に貼る` };
+    }
+
+    function getPlacedStickersHtml(targetKey, compact = false) {
+      const placed = state.placedStickers?.[targetKey] || [];
+      if (compact) {
+        return placed
+          .map((p) => {
+            const lib = state.stickerLibrary.find((s) => s.id === p.stickerId);
+            if (!lib) return '';
+            return `<img src="${lib.dataUrl}" alt="${escapeHtml(lib.name)}" title="${escapeHtml(lib.name)}" class="w-4 h-4 object-contain drop-shadow-sm shrink-0" />`;
+          })
+          .filter(Boolean)
+          .join('');
+      }
+
+      const count = placed.length;
+      return `
+        <div class="no-print flex flex-wrap items-center gap-2 mb-2.5">
+          <button type="button" onclick="openStickerModal()" class="px-2.5 py-1 rounded-lg border border-dashed border-amber-500 bg-amber-50/80 hover:bg-amber-100 text-amber-800 text-[10px] font-bold transition">
+            ＋ ステッカーを貼る
+          </button>
+          ${
+            count > 0
+              ? `<span class="text-[10px] text-stone-500">ドラッグで自由移動・タップで回転/サイズ（${count}枚）</span>`
+              : `<span class="text-[10px] text-stone-400">好きな位置へドラッグして配置できます</span>`
+          }
+        </div>
+      `;
+    }
+
+    function renderFreeStickerLayer() {
+      const spread = document.getElementById('spread-container');
+      if (!spread) return;
+      const oldLayer = document.getElementById('free-sticker-layer');
+      if (oldLayer) oldLayer.remove();
+
+      if (currentTab === 'settings' || currentTab === 'tasks') return;
+      if (currentTab === 'memos' && !activeMemoId) return;
+
+      const target = getStickerTarget();
+      const list = state.placedStickers?.[target.key] || [];
+      if (list.length === 0) return;
+
+      const layer = document.createElement('div');
+      layer.id = 'free-sticker-layer';
+      layer.className = 'absolute inset-0 pointer-events-none z-20 overflow-hidden rounded-lg';
+
+      layer.innerHTML = list.map((p, idx) => {
+        const lib = state.stickerLibrary.find((s) => s.id === p.stickerId);
+        if (!lib) return '';
+        const x = typeof p.x === 'number' ? p.x : Math.min(84, 58 + (idx * 6) % 24);
+        const y = typeof p.y === 'number' ? p.y : Math.min(75, 16 + (idx * 10) % 50);
+        const rot = typeof p.rot === 'number' ? p.rot : 0;
+        const z = typeof p.z === 'number' ? p.z : idx + 1;
+        const sizeCls = STICKER_SIZE_CLASSES[p.size || 'md'] || STICKER_SIZE_CLASSES.md;
+        const isSelected = selectedStickerKey === target.key && selectedStickerId === p.id;
+
+        return `
+          <div
+            class="sticker-free-item pointer-events-auto ${isSelected ? 'is-selected' : ''}"
+            data-target-key="${target.key}"
+            data-placed-id="${p.id}"
+            style="left:${x}%; top:${y}%; z-index:${z}; transform:rotate(${rot}deg);"
+            onpointerdown="startStickerDrag(event, '${target.key}', '${p.id}')"
+          >
+            <div class="sticker-free-frame relative flex items-center justify-center p-0.5">
+              <img src="${lib.dataUrl}" alt="${escapeHtml(lib.name)}" draggable="false" class="${sizeCls} object-contain drop-shadow-md pointer-events-none" />
+            </div>
+            ${
+              isSelected
+                ? `<div class="no-print absolute -top-9 left-1/2 -translate-x-1/2 flex items-center gap-0.5 bg-stone-900/95 text-white px-1.5 py-1 rounded-lg shadow-xl whitespace-nowrap" style="transform:translateX(-50%) rotate(${-rot}deg);" onpointerdown="event.stopPropagation()">
+                    <button type="button" onclick="rotateSticker('${target.key}', '${p.id}', -15)" class="px-1.5 py-0.5 hover:bg-stone-700 rounded text-[11px]" title="左へ15度回転">↺</button>
+                    <button type="button" onclick="rotateSticker('${target.key}', '${p.id}', 15)" class="px-1.5 py-0.5 hover:bg-stone-700 rounded text-[11px]" title="右へ15度回転">↻</button>
+                    <button type="button" onclick="cycleStickerSize('${target.key}', '${p.id}')" class="px-1.5 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold" title="サイズ変更">${p.size === 'sm' ? '小' : p.size === 'lg' ? '大' : '中'}</button>
+                    <button type="button" onclick="bringStickerFront('${target.key}', '${p.id}')" class="px-1.5 py-0.5 hover:bg-stone-700 rounded text-[10px]" title="最前面へ">▲</button>
+                    <button type="button" onclick="removePlacedSticker('${target.key}', '${p.id}')" class="px-1.5 py-0.5 hover:bg-rose-600 rounded text-[10px] font-bold" title="はがす">✕</button>
+                  </div>`
+                : ''
+            }
+          </div>
+        `;
+      }).join('');
+
+      spread.appendChild(layer);
+    }
+
+    function startStickerDrag(e, targetKey, placedId) {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.stopPropagation();
+
+      const layer = document.getElementById('free-sticker-layer');
+      if (!layer) return;
+      const list = state.placedStickers[targetKey] || [];
+      const item = list.find((p) => p.id === placedId);
+      if (!item) return;
+
+      const rect = layer.getBoundingClientRect();
+      const startX = typeof item.x === 'number' ? item.x : 15;
+      const startY = typeof item.y === 'number' ? item.y : 20;
+
+      dragStickerState = {
+        targetKey,
+        placedId,
+        el: e.currentTarget,
+        rect,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        originX: startX,
+        originY: startY,
+        moved: false
+      };
+
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch (_) {}
+
+      const onMove = (ev) => {
+        if (!dragStickerState) return;
+        const dx = ev.clientX - dragStickerState.startClientX;
+        const dy = ev.clientY - dragStickerState.startClientY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragStickerState.moved = true;
+
+        const nextX = Math.max(0, Math.min(93, dragStickerState.originX + (dx / dragStickerState.rect.width) * 100));
+        const nextY = Math.max(0, Math.min(90, dragStickerState.originY + (dy / dragStickerState.rect.height) * 100));
+
+        dragStickerState.el.style.left = `${nextX}%`;
+        dragStickerState.el.style.top = `${nextY}%`;
+        item.x = Number(nextX.toFixed(2));
+        item.y = Number(nextY.toFixed(2));
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        if (!dragStickerState) return;
+        const wasMoved = dragStickerState.moved;
+        dragStickerState = null;
+
+        selectedStickerKey = targetKey;
+        selectedStickerId = placedId;
+        if (wasMoved) saveState(true);
+        renderFreeStickerLayer();
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+
+    function rotateSticker(targetKey, placedId, deltaDeg) {
+      const list = state.placedStickers[targetKey] || [];
+      const item = list.find((p) => p.id === placedId);
+      if (!item) return;
+      item.rot = ((item.rot || 0) + deltaDeg) % 360;
+      saveState(true);
+      renderFreeStickerLayer();
+    }
+
+    function bringStickerFront(targetKey, placedId) {
+      const list = state.placedStickers[targetKey] || [];
+      const item = list.find((p) => p.id === placedId);
+      if (!item) return;
+      const maxZ = list.reduce((m, s) => Math.max(m, s.z || 1), 1);
+      item.z = maxZ + 1;
+      saveState(true);
+      renderFreeStickerLayer();
+    }
+
+    function openStickerModal() {
+      const modal = document.getElementById('sticker-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderStickerModal();
+    }
+
+    function closeStickerModal() {
+      const modal = document.getElementById('sticker-modal');
+      if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
-      confirmCallback = null;
     }
 
-    document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
-    document.getElementById('confirm-ok').addEventListener('click', () => {
-      if (confirmCallback) confirmCallback();
-      closeConfirm();
-    });
-
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    function setStickerSize(size) {
+      stickerDefaultSize = size;
+      renderStickerModal();
     }
 
-    function applyThemeAndPaper() {
-      const root = document.getElementById('binder-root');
-      root.classList.remove('theme-brown', 'theme-black', 'theme-navy', 'theme-bordeaux');
-      root.classList.add(state.settings.coverTheme || 'theme-brown');
+    function renderStickerModal() {
+      const target = getStickerTarget();
+      const labelEl = document.getElementById('sticker-target-label');
+      if (labelEl) labelEl.textContent = `貼り付け先：${target.label}`;
 
-      ['left-page', 'right-page'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.classList.remove('paper-grid', 'paper-dot', 'paper-lined', 'paper-plain');
-        el.classList.add(state.settings.paperStyle || 'paper-grid');
-      });
-    }
-
-    function updateTabHighlight() {
-      document.querySelectorAll('.index-tab-mobile').forEach((btn) => {
-        const active = btn.dataset.tab === currentTab;
+      document.querySelectorAll('.sticker-size-btn').forEach((btn) => {
+        const active = btn.dataset.ssize === stickerDefaultSize;
         btn.className = active
-          ? 'index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-stone-800 text-amber-100'
-          : 'index-tab-mobile shrink-0 px-3 py-2 rounded-t-xl text-xs font-bold shadow-sm transition bg-white/80 text-stone-700 hover:bg-white';
+          ? 'sticker-size-btn px-2 py-1 rounded border text-[11px] font-bold bg-amber-600 text-white border-amber-600'
+          : 'sticker-size-btn px-2 py-1 rounded border text-[11px] font-bold bg-white text-stone-600 border-stone-300';
       });
-      document.querySelectorAll('.index-tab-desk').forEach((btn) => {
-        const active = btn.dataset.tab === currentTab;
-        if (active) {
-          btn.classList.add('translate-x-2', 'ring-2', 'ring-amber-200');
-        } else {
-          btn.classList.remove('translate-x-2', 'ring-2', 'ring-amber-200');
-        }
-      });
-    }
 
-    function switchTab(tab) {
-      if (tab === currentTab) return;
-      currentTab = tab;
-      render();
-    }
+      const grid = document.getElementById('sticker-library-grid');
+      if (!grid) return;
 
-    function goToday() {
-      const now = new Date();
-      selectedDate = formatDateISO(now);
-      viewYear = now.getFullYear();
-      viewMonth = now.getMonth();
-      render();
-      showToast('今日の日付へ移動しました');
-    }
-
-    function getMondayISO(dateISO) {
-      const [y, m, d] = dateISO.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      const day = dt.getDay();
-      const diff = day === 0 ? -6 : 1 - day;
-      dt.setDate(dt.getDate() + diff);
-      return formatDateISO(dt);
-    }
-
-    function addDaysISO(dateISO, days) {
-      const [y, m, d] = dateISO.split('-').map(Number);
-      const dt = new Date(y, m - 1, d + days);
-      return formatDateISO(dt);
-    }
-
-    function formatDisplayDate(dateISO) {
-      const [y, m, d] = dateISO.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      return `${y}年${m}月${d}日（${WEEKDAYS_JP[dt.getDay()]}）`;
-    }
-
-    function ensureDaily(dateISO) {
-      if (!state.dailies[dateISO]) {
-        state.dailies[dateISO] = {
-          focus1: '',
-          focus2: '',
-          focus3: '',
-          memo: '',
-          weather: '☀️',
-          mood: '😊',
-          timeline: {}
-        };
+      if (state.stickerLibrary.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-8 text-xs text-stone-400 border border-dashed border-stone-300 rounded-xl bg-white/50">
+            まだステッカーが登録されていません。<br />
+            上の「＋ 画像を追加」から透過PNGなどを読み込んでください。
+          </div>
+        `;
+        return;
       }
-      return state.dailies[dateISO];
+
+      grid.innerHTML = state.stickerLibrary.map((s) => `
+        <div class="relative group flex flex-col items-center p-2 rounded-xl bg-white border border-stone-200 hover:border-amber-500 shadow-sm transition">
+          <button type="button" onclick="placeSticker('${s.id}')" class="w-full flex flex-col items-center gap-1 focus:outline-none">
+            <img src="${s.dataUrl}" alt="${escapeHtml(s.name)}" class="w-12 h-12 object-contain" />
+            <span class="text-[9px] text-stone-600 truncate w-full text-center">${escapeHtml(s.name)}</span>
+          </button>
+          <button type="button" onclick="deleteLibrarySticker('${s.id}')" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-stone-700 hover:bg-rose-600 text-white text-[10px] font-bold opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition" title="ライブラリから削除">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function resizeImageFileToDataUrl(file, maxSize = 180) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleStickerUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      let added = 0;
+      for (const file of files) {
+        try {
+          const dataUrl = await resizeImageFileToDataUrl(file, 180);
+          const cleanName = (file.name || 'sticker').replace(/\.[^.]+$/, '');
+          state.stickerLibrary.push({
+            id: `stk-${Date.now()}-${added}`,
+            name: cleanName,
+            dataUrl
+          });
+          added++;
+        } catch (err) {
+          console.error('Sticker upload error:', err);
+        }
+      }
+      e.target.value = '';
+      if (added > 0) {
+        saveState(true);
+        renderStickerModal();
+        showToast(`${added}枚のステッカーを追加しました`, 'success');
+      } else {
+        showToast('画像の読み込みに失敗しました', 'error');
+      }
+    }
+
+    function placeSticker(stickerId) {
+      const target = getStickerTarget();
+      if (!state.placedStickers[target.key]) state.placedStickers[target.key] = [];
+      const list = state.placedStickers[target.key];
+      const maxZ = list.reduce((m, s) => Math.max(m, s.z || 1), 1);
+      const offset = (list.length % 5) * 4;
+      const newId = `ps-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      list.push({
+        id: newId,
+        stickerId,
+        size: stickerDefaultSize,
+        x: Math.min(86, 72 + offset * 0.6),
+        y: Math.min(72, 18 + offset * 1.4),
+        rot: 0,
+        z: maxZ + 1
+      });
+      selectedStickerKey = target.key;
+      selectedStickerId = newId;
+      saveState(true);
+      closeStickerModal();
+      render();
+      showToast('ページに貼りました！左右どちらのページにも移動できます', 'success');
+    }
+
+    function removePlacedSticker(targetKey, placedId) {
+      if (!state.placedStickers[targetKey]) return;
+      state.placedStickers[targetKey] = state.placedStickers[targetKey].filter((p) => p.id !== placedId);
+      if (selectedStickerId === placedId) {
+        selectedStickerKey = null;
+        selectedStickerId = null;
+      }
+      saveState(true);
+      render();
+    }
+
+    function cycleStickerSize(targetKey, placedId) {
+      const list = state.placedStickers[targetKey] || [];
+      const item = list.find((p) => p.id === placedId);
+      if (!item) return;
+      const order = ['sm', 'md', 'lg'];
+      const nextIdx = (order.indexOf(item.size || 'md') + 1) % order.length;
+      item.size = order[nextIdx];
+      saveState(true);
+      renderFreeStickerLayer();
+    }
+
+    function deleteLibrarySticker(stickerId) {
+      openConfirm('ステッカー削除', 'マイステッカー帳からこの画像を削除しますか？（貼ってあるページからも外れます）', () => {
+        state.stickerLibrary = state.stickerLibrary.filter((s) => s.id !== stickerId);
+        Object.keys(state.placedStickers).forEach((k) => {
+          state.placedStickers[k] = (state.placedStickers[k] || []).filter((p) => p.stickerId !== stickerId);
+        });
+        saveState(true);
+        renderStickerModal();
+        render();
+        showToast('ステッカーを削除しました');
+      });
     }
 
     // =========================================================================
@@ -584,6 +1020,7 @@
           renderSettings(left, right);
           break;
       }
+      renderFreeStickerLayer();
     }
 
     // =========================================================================
@@ -604,6 +1041,7 @@
         const isToday = iso === TODAY_ISO;
         const isSelected = iso === selectedDate;
         const evs = state.events[iso] || [];
+        const dayStickersCompact = getPlacedStickersHtml(`date:${iso}`, true);
         const numColor = dayOfWeek === 0 ? 'text-rose-600' : dayOfWeek === 6 ? 'text-sky-700' : 'text-stone-700';
 
         cellsHtml += `
@@ -612,9 +1050,12 @@
               ? 'border-amber-600 bg-amber-100/70 ring-1 ring-amber-500'
               : 'border-stone-300/70 hover:bg-amber-50/70 bg-white/40'
           }">
-            <div class="flex items-center justify-between w-full">
-              <span class="text-[11px] font-bold ${isToday ? 'bg-amber-700 text-white px-1.5 rounded-full' : numColor}">${day}</span>
-              ${evs.length > 0 ? `<span class="text-[9px] font-bold text-amber-800 bg-amber-200/80 px-1 rounded">${evs.length}</span>` : ''}
+            <div class="flex items-center justify-between w-full gap-0.5">
+              <div class="flex items-center gap-0.5 min-w-0">
+                <span class="text-[11px] font-bold shrink-0 ${isToday ? 'bg-amber-700 text-white px-1.5 rounded-full' : numColor}">${day}</span>
+                ${dayStickersCompact ? `<div class="flex items-center gap-0.5 overflow-hidden">${dayStickersCompact}</div>` : ''}
+              </div>
+              ${evs.length > 0 ? `<span class="text-[9px] font-bold text-amber-800 bg-amber-200/80 px-1 rounded shrink-0">${evs.length}</span>` : ''}
             </div>
             <div class="space-y-0.5 overflow-hidden w-full mt-0.5">
               ${evs.slice(0, 2).map((e) => {
@@ -655,7 +1096,6 @@
         </div>
       `;
 
-      // Right page: Selected day's schedule & quick add
       const dayEvents = (state.events[selectedDate] || []).slice().sort((a, b) => {
         if (Boolean(a.allDay) !== Boolean(b.allDay)) return a.allDay ? -1 : 1;
         return (a.time || '').localeCompare(b.time || '');
@@ -673,7 +1113,8 @@
           </button>
         </div>
 
-        <!-- Add Event Form -->
+        ${getPlacedStickersHtml(`date:${selectedDate}`, false)}
+
         <form onsubmit="addEvent(event)" class="no-print mb-4 p-3 rounded-xl bg-white/75 border border-stone-300/80 shadow-sm space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="text-[11px] font-bold text-stone-700">＋ 予定を追加（複数日・終日・時間指定に対応）</div>
@@ -709,7 +1150,6 @@
           </div>
         </form>
 
-        <!-- Events List -->
         <div class="flex-1 space-y-2 overflow-y-auto pr-1">
           ${
             dayEvents.length === 0
@@ -733,7 +1173,6 @@
           }
         </div>
 
-        <!-- Quick Daily Memo -->
         <div class="mt-3 pt-3 border-t border-stone-300/70">
           <div class="flex items-center justify-between mb-1">
             <span class="text-[11px] font-bold text-stone-700">この日のひとことメモ</span>
@@ -880,6 +1319,7 @@
             const isSelected = iso === selectedDate;
             const dayColor = idx === 6 ? 'text-rose-600' : idx === 5 ? 'text-sky-700' : 'text-stone-700';
             const dayLabel = ['月', '火', '水', '木', '金', '土', '日'][idx];
+            const compactStickers = getPlacedStickersHtml(`date:${iso}`, true);
             return `
               <div onclick="selectDate('${iso}')" class="flex-1 py-2 px-2 flex items-start gap-2.5 cursor-pointer transition rounded ${
                 isSelected ? 'bg-emerald-50/80 ring-1 ring-emerald-400/60' : 'hover:bg-white/50'
@@ -887,6 +1327,7 @@
                 <div class="w-12 shrink-0 text-center">
                   <div class="text-xs font-bold ${isToday ? 'bg-emerald-700 text-white rounded-full px-1.5' : dayColor}">${m}/${d}</div>
                   <div class="text-[10px] ${dayColor} font-semibold">(${dayLabel})</div>
+                  ${compactStickers ? `<div class="flex justify-center flex-wrap gap-0.5 mt-0.5">${compactStickers}</div>` : ''}
                 </div>
                 <div class="flex-1 min-w-0 space-y-0.5">
                   ${
@@ -911,6 +1352,7 @@
             <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">週のメモ・未完了タスク</h2>
           </div>
         </div>
+        ${getPlacedStickersHtml(`date:${selectedDate}`, false)}
         <div class="flex-1 flex flex-col gap-4 min-h-0">
           <div class="flex-1 flex flex-col min-h-0">
             <div class="flex items-center justify-between mb-1">
@@ -967,7 +1409,6 @@
       const weathers = ['☀️', '⛅', '☁️', '🌧️', '❄️'];
       const moods = ['😄', '😊', '😐', '😓', '🔥'];
 
-      // Find events that overlap a given hour slot [hNum:00, hNum+1:00)
       const getSlotEvents = (hStr) => {
         const slotStart = Number(hStr) * 60;
         const slotEnd = slotStart + 60;
@@ -1039,6 +1480,8 @@
             <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">今日の最優先・振り返り</h2>
           </div>
         </div>
+
+        ${getPlacedStickersHtml(`date:${selectedDate}`, false)}
 
         <div class="grid grid-cols-2 gap-3 mb-4 p-3 rounded-xl bg-white/75 border border-stone-300/80">
           <div>
@@ -1312,6 +1755,7 @@
               <button onclick="deleteMemo('${activeMemo.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold">削除</button>
             </div>
           </div>
+          ${getPlacedStickersHtml(`memo:${activeMemo.id}`, false)}
           <div class="space-y-2.5 flex-1 flex flex-col min-h-0">
             <div class="flex gap-2">
               <input type="text" value="${escapeHtml(activeMemo.title || '')}" oninput="updateMemoField('${activeMemo.id}', 'title', this.value)" placeholder="タイトル..." class="flex-1 px-3 py-1.5 rounded-lg border border-stone-300 bg-white/85 text-sm font-bold" />
@@ -1508,6 +1952,14 @@
 
     // Initial boot
     window.addEventListener('DOMContentLoaded', () => {
+      document.addEventListener('pointerdown', (e) => {
+        if (!selectedStickerId) return;
+        if (!e.target.closest('.sticker-free-item')) {
+          selectedStickerKey = null;
+          selectedStickerId = null;
+          renderFreeStickerLayer();
+        }
+      });
       render();
     });
   </script>
