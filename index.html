@@ -679,7 +679,14 @@
         const m = state.memos.find((item) => item.id === activeMemoId);
         return { key: `memo:${activeMemoId}`, label: `メモ「${m?.title || '無題'}」に貼る` };
       }
-      return { key: `date:${selectedDate}`, label: `${formatDisplayDate(selectedDate)} に貼る` };
+      if (currentTab === 'weekly') {
+        const mondayISO = getMondayISO(selectedDate);
+        return { key: `weekly:${mondayISO}`, label: `週間ページ（${mondayISO}〜）に貼る` };
+      }
+      if (currentTab === 'daily') {
+        return { key: `daily:${selectedDate}`, label: `1日ページ（${formatDisplayDate(selectedDate)}）に貼る` };
+      }
+      return { key: `date:${selectedDate}`, label: `月間ページ（${formatDisplayDate(selectedDate)}）に貼る` };
     }
 
     function getPlacedStickersHtml(targetKey, compact = false) {
@@ -1383,7 +1390,7 @@
             <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">週のメモ・未完了タスク</h2>
           </div>
         </div>
-        ${getPlacedStickersHtml(`date:${selectedDate}`, false)}
+        ${getPlacedStickersHtml(`weekly:${mondayISO}`, false)}
         <div class="flex-1 flex flex-col gap-4 min-h-0">
           <div class="flex-1 flex flex-col min-h-0">
             <div class="flex items-center justify-between mb-1">
@@ -1512,7 +1519,7 @@
           </div>
         </div>
 
-        ${getPlacedStickersHtml(`date:${selectedDate}`, false)}
+        ${getPlacedStickersHtml(`daily:${selectedDate}`, false)}
 
         <div class="grid grid-cols-2 gap-3 mb-4 p-3 rounded-xl bg-white/75 border border-stone-300/80">
           <div>
