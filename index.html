@@ -182,7 +182,10 @@
         <p class="text-[11px] text-stone-600">既存カレンダーとは独立保存｜ブラウザ自動保存（登録不要）</p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="openSheetShortcut()" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold shadow-sm transition active:scale-95" title="保存した発行履歴スプレッドシートを新しいタブで開く">
+        📊 発行履歴シート
+      </button>
       <button onclick="openStickerModal()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition active:scale-95">
         🏷️ ステッカー
       </button>
@@ -282,6 +285,34 @@
     </div>
   </div>
 
+  <!-- Spreadsheet Shortcut Modal -->
+  <div id="organizer-sheet-modal" class="no-print fixed inset-0 bg-black/50 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50" aria-hidden="true">
+    <div class="bg-[#fdfaf3] rounded-2xl max-w-md w-full p-5 shadow-2xl border border-stone-300 space-y-4" role="dialog" aria-modal="true" aria-labelledby="organizer-sheet-modal-title">
+      <div class="flex items-center justify-between border-b border-stone-300/70 pb-2">
+        <h3 id="organizer-sheet-modal-title" class="text-sm font-bold text-stone-800">📊 発行履歴スプレッドシート設定</h3>
+        <button type="button" onclick="closeSheetModal()" class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold text-sm" aria-label="閉じる">✕</button>
+      </div>
+
+      <p class="text-xs text-stone-600 leading-relaxed">
+        普段ブラウザで見るGoogleスプレッドシート本体のURL（<code>https://docs.google.com/spreadsheets/d/...</code>）を保存しておくと、上部の「📊 発行履歴シート」ボタンからいつでも1タップで開けます。
+      </p>
+
+      <div class="space-y-1.5">
+        <label for="input-organizer-sheet-url" class="block text-xs font-bold text-stone-700">スプレッドシート本体のURL</label>
+        <input type="url" id="input-organizer-sheet-url" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-sky-500/40" placeholder="https://docs.google.com/spreadsheets/d/..." />
+        <p id="organizer-sheet-error" class="hidden text-[11px] font-semibold text-rose-600">https:// から始まる有効なURLを入力してください。</p>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="clearSheetUrl()" class="text-[11px] font-semibold text-stone-500 hover:text-rose-600 px-2 py-1.5 rounded-lg hover:bg-rose-50 transition">URLをクリア</button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeSheetModal()" class="px-3.5 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition">キャンセル</button>
+          <button type="button" onclick="saveSheetUrlFromModal()" class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow transition">💾 保存する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Sticker Library Modal -->
   <div id="sticker-modal" class="no-print fixed inset-0 bg-black/50 backdrop-blur-[2px] hidden items-center justify-center p-3 sm:p-4 z-50">
     <div class="bg-[#fdfaf3] rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-stone-300 overflow-hidden">
@@ -356,6 +387,7 @@
     // Storage & State (Isolated key so existing calendar apps are untouched)
     // =========================================================================
     const STORAGE_KEY = 'river130_organizer_v1';
+    const SHEET_URL_KEY = 'river130_organizer_sheet_url_v1';
 
     const todayObj = new Date();
     const formatDateISO = (d) => {
@@ -389,7 +421,7 @@
         card: 'bg-emerald-50/90 border-emerald-200 border-l-4 border-l-emerald-500',
         badge: 'bg-emerald-600 text-white',
         time: 'bg-emerald-100 text-emerald-800',
-        slot: 'bg-emerald-100/95 text-emerald-900 border-l-4 border-emerald-500'
+        slot: 'bg-emerald-100/95 text-emerald-900 border-l-4 border-l-emerald-500'
       },
       '私用': {
         pill: 'bg-violet-100 text-violet-800 border border-violet-300',
@@ -509,6 +541,86 @@
       } catch (e) {
         showToast('保存に失敗しました（容量上限の可能性があります）', 'error');
       }
+    }
+
+    // =========================================================================
+    // Spreadsheet Shortcut Helpers (発行履歴シートを1タップ起動)
+    // =========================================================================
+    function getSavedSheetUrl() {
+      try {
+        return (localStorage.getItem(SHEET_URL_KEY) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setSavedSheetUrl(url) {
+      try {
+        if (url) {
+          localStorage.setItem(SHEET_URL_KEY, url);
+        } else {
+          localStorage.removeItem(SHEET_URL_KEY);
+        }
+      } catch (e) {
+        console.warn('Sheet URL save error:', e);
+      }
+    }
+
+    function openSheetShortcut() {
+      const url = getSavedSheetUrl();
+      if (!url || !/^https?:\/\//i.test(url)) {
+        openSheetModal();
+        return;
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function openSheetModal() {
+      const modal = document.getElementById('organizer-sheet-modal');
+      const input = document.getElementById('input-organizer-sheet-url');
+      const errorEl = document.getElementById('organizer-sheet-error');
+      if (!modal || !input) return;
+      input.value = getSavedSheetUrl();
+      if (errorEl) errorEl.classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      modal.setAttribute('aria-hidden', 'false');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeSheetModal() {
+      const modal = document.getElementById('organizer-sheet-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    function saveSheetUrlFromModal() {
+      const input = document.getElementById('input-organizer-sheet-url');
+      const errorEl = document.getElementById('organizer-sheet-error');
+      if (!input) return;
+      const url = (input.value || '').trim();
+      if (url && !/^https?:\/\//i.test(url)) {
+        if (errorEl) errorEl.classList.remove('hidden');
+        input.focus();
+        return;
+      }
+      if (errorEl) errorEl.classList.add('hidden');
+      setSavedSheetUrl(url);
+      closeSheetModal();
+      showToast(url ? '発行履歴シートURLを保存しました' : 'シートURLをクリアしました', url ? 'success' : 'info');
+      if (currentTab === 'settings') render();
+    }
+
+    function clearSheetUrl() {
+      const input = document.getElementById('input-organizer-sheet-url');
+      const errorEl = document.getElementById('organizer-sheet-error');
+      if (input) input.value = '';
+      if (errorEl) errorEl.classList.add('hidden');
+      setSavedSheetUrl('');
+      showToast('シートURLをクリアしました');
+      if (currentTab === 'settings') render();
     }
 
     // =========================================================================
@@ -1869,6 +1981,7 @@
         { id: 'paper-lined', label: '横罫線' },
         { id: 'paper-plain', label: '無地（クリーム）' }
       ];
+      const savedSheetUrl = getSavedSheetUrl();
 
       left.innerHTML = `
         <div class="mb-4 pb-2 border-b-2 border-stone-400/50">
@@ -1912,10 +2025,21 @@
       right.innerHTML = `
         <div class="mb-4 pb-2 border-b-2 border-stone-400/50">
           <span class="text-[10px] tracking-widest uppercase text-stone-500 font-semibold">DATA &amp; BACKUP</span>
-          <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">バックアップ・復元</h2>
+          <h2 class="text-base sm:text-lg font-serif-jp font-bold text-stone-800">バックアップ・外部連携</h2>
         </div>
 
         <div class="space-y-4">
+          <div class="p-4 rounded-xl bg-sky-50/80 border border-sky-200 space-y-2.5">
+            <div class="text-xs font-bold text-sky-900">📊 発行履歴スプレッドシート連携（1タップ起動）</div>
+            <p class="text-[11px] text-sky-800/85 leading-relaxed">
+              『社内新聞メーカー』の発行履歴スプレッドシート本体のURLを登録しておくと、上部バーの「📊 発行履歴シート」ボタンからいつでも1タップで開けます。
+            </p>
+            <div class="flex flex-wrap sm:flex-nowrap gap-2">
+              <input type="url" value="${escapeHtml(savedSheetUrl)}" oninput="setSavedSheetUrl(this.value.trim())" placeholder="https://docs.google.com/spreadsheets/d/..." class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border border-sky-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+              <button type="button" onclick="openSheetShortcut()" class="shrink-0 px-3.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-sm transition">📊 シートを開く</button>
+            </div>
+          </div>
+
           <div class="p-4 rounded-xl bg-white/80 border border-stone-300/80 space-y-3">
             <div class="text-xs font-bold text-stone-800">JSONファイルで保存・復元</div>
             <p class="text-[11px] text-stone-600 leading-relaxed">
@@ -1998,6 +2122,19 @@
           renderFreeStickerLayer();
         }
       });
+
+      const sheetModal = document.getElementById('organizer-sheet-modal');
+      if (sheetModal) {
+        sheetModal.addEventListener('click', (e) => {
+          if (e.target === sheetModal) closeSheetModal();
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sheetModal && !sheetModal.classList.contains('hidden')) {
+          closeSheetModal();
+        }
+      });
+
       render();
     });
   </script>
